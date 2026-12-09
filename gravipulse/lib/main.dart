@@ -1,13 +1,16 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/sensor_lab_screen.dart';
+import 'screens/home_screen.dart';
+import 'services/progress_service.dart';
 import 'services/sensor_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -26,10 +29,23 @@ class GraviPulseApp extends StatefulWidget {
 
 class _GraviPulseAppState extends State<GraviPulseApp> {
   final SensorService _sensorService = SensorService();
+  final ProgressService _progressService = ProgressService();
+
+  @override
+  void initState() {
+    super.initState();
+    _initProgress();
+  }
+
+  Future<void> _initProgress() async {
+    await _progressService.load();
+    _sensorService.setSensitivity(_progressService.savedSensitivity);
+  }
 
   @override
   void dispose() {
     _sensorService.dispose();
+    _progressService.dispose();
     super.dispose();
   }
 
@@ -39,57 +55,9 @@ class _GraviPulseAppState extends State<GraviPulseApp> {
       title: 'GraviPulse',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme(),
-      home: _BootstrapScreen(sensorService: _sensorService),
-    );
-  }
-}
-
-class _BootstrapScreen extends StatelessWidget {
-  const _BootstrapScreen({required this.sensorService});
-
-  final SensorService sensorService;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.blur_circular, size: 72, color: AppColors.cyan),
-              const SizedBox(height: 16),
-              const Text(
-                'GRAVIPULSE',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 4,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Sensores integrados y listos para probar',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 28),
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          SensorLabScreen(sensorService: sensorService),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.sensors),
-                label: const Text('ABRIR LABORATORIO DE SENSORES'),
-              ),
-            ],
-          ),
-        ),
+      home: HomeScreen(
+        sensorService: _sensorService,
+        progressService: _progressService,
       ),
     );
   }

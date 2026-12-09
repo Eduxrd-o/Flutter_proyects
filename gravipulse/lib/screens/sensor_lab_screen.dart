@@ -9,9 +9,14 @@ import '../services/sensor_service.dart';
 import '../theme/app_theme.dart';
 
 class SensorLabScreen extends StatefulWidget {
-  const SensorLabScreen({super.key, required this.sensorService});
+  const SensorLabScreen({
+    super.key,
+    required this.sensorService,
+    this.onSensitivityChanged,
+  });
 
   final SensorService sensorService;
+  final ValueChanged<double>? onSensitivityChanged;
 
   @override
   State<SensorLabScreen> createState() => _SensorLabScreenState();
@@ -333,7 +338,10 @@ class _SensorLabScreenState extends State<SensorLabScreen> {
               max: 1.8,
               divisions: 12,
               activeColor: AppColors.cyan,
-              onChanged: widget.sensorService.setSensitivity,
+              onChanged: (value) {
+                widget.sensorService.setSensitivity(value);
+                widget.onSensitivityChanged?.call(value);
+              },
             ),
             const SizedBox(height: 8),
             ElevatedButton.icon(
