@@ -52,7 +52,7 @@ class _GraviPulseAppState extends State<GraviPulseApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'GraviPulse',
+      title: 'Steel Ball Run',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme(),
       home: HomeScreen(

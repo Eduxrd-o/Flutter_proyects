@@ -9,9 +9,9 @@ class LevelCatalog {
     // NIVEL 1: Introduccion al acelerometro y calibracion
     const LevelDefinition(
       id: 1,
-      name: 'Nivel 1: Orbita Inicial',
-      subtitle: 'Domina la inclinacion',
-      hint: 'Inclina el telefono para recoger los 4 nucleos y abrir la salida.',
+      name: 'Etapa 1: Playa de San Diego',
+      subtitle: 'Salida de la carrera • Acelerometro',
+      hint: 'Inclina el telefono para guiar la Steel Ball y recoger las 4 estrellas.',
       timeLimitSeconds: 50,
       spawn: Vec2(0.18, 1.24),
       exitPosition: Vec2(0.82, 0.16),
@@ -30,10 +30,10 @@ class LevelCatalog {
     // NIVEL 2: Barreras destructibles con Pulso EMP (giroscopio)
     const LevelDefinition(
       id: 2,
-      name: 'Nivel 2: Barrera de Cristal',
-      subtitle: 'Giroscopio y Pulso EMP',
+      name: 'Etapa 2: Desierto de Arizona',
+      subtitle: 'Golden Spin • Giroscopio',
       hint:
-          'Haz un giro rapido de muneca cerca de las barreras rosadas para destruirlas.',
+          'Haz un giro rapido de muneca cerca de las barreras rosadas para romperlas con el Golden Spin.',
       timeLimitSeconds: 55,
       spawn: Vec2(0.50, 1.26),
       exitPosition: Vec2(0.50, 0.14),
@@ -71,10 +71,10 @@ class LevelCatalog {
     // NIVEL 3: Agujero negro, hielo resbaladizo y fango gravitacional
     const LevelDefinition(
       id: 3,
-      name: 'Nivel 3: Horizonte Helado',
-      subtitle: 'Gravedad y superficies',
+      name: 'Etapa 3: Montanas Rocosas',
+      subtitle: 'Nieve, arena y vortice de gravedad',
       hint:
-          'Evita el centro del agujero negro; si te atrapa, usa el Pulso EMP para escapar.',
+          'Evita el centro del vortice; si te atrae, libera el Golden Spin para escapar.',
       timeLimitSeconds: 60,
       spawn: Vec2(0.16, 1.24),
       exitPosition: Vec2(0.84, 0.16),
@@ -127,10 +127,10 @@ class LevelCatalog {
     // NIVEL 4: Portales cuanticos y laseres temporizados
     const LevelDefinition(
       id: 4,
-      name: 'Nivel 4: Salto Cuantico',
-      subtitle: 'Portales y laseres',
+      name: 'Etapa 4: Dimension D4C',
+      subtitle: 'Grietas dimensionales y trampas',
       hint:
-          'Cruza el portal morado para llegar a la camara superior esquivando los laseres.',
+          'Cruza las grietas dimensionales D4C para llegar al sector superior esquivando los laseres.',
       timeLimitSeconds: 65,
       spawn: Vec2(0.16, 1.24),
       exitPosition: Vec2(0.84, 0.16),
@@ -175,10 +175,10 @@ class LevelCatalog {
     // NIVEL 5: Radar magnetico y cristales de fase ocultos
     const LevelDefinition(
       id: 5,
-      name: 'Nivel 5: Frecuencia Oculta',
-      subtitle: 'Magnetometro en accion',
+      name: 'Etapa 5: Ruta del Cadaver Santo',
+      subtitle: 'Radar de Reliquias • Magnetometro',
       hint:
-          'Orienta fisicamente tu celular para barrer el haz dorado y materializar los cristales ocultos.',
+          'Orienta tu celular para barrer el haz dorado y revelar las Reliquias ocultas (x2).',
       timeLimitSeconds: 70,
       spawn: Vec2(0.50, 1.26),
       exitPosition: Vec2(0.50, 0.14),
@@ -241,10 +241,10 @@ class LevelCatalog {
     // NIVEL 6: Desafio final con los 3 sensores y drones centinela
     const LevelDefinition(
       id: 6,
-      name: 'Nivel 6: Nucleo Estelar',
-      subtitle: 'Desafio maestro',
+      name: 'Etapa 6: Meta en Manhattan',
+      subtitle: 'Desafio final Steel Ball Run',
       hint:
-          'Combina inclinacion, Pulso EMP contra drones/barreras y el radar magnetico.',
+          'Combina la Steel Ball, el Golden Spin contra Stands enemigos y el Radar del Cadaver Santo.',
       timeLimitSeconds: 80,
       spawn: Vec2(0.16, 1.26),
       exitPosition: Vec2(0.84, 0.14),
@@ -426,9 +426,9 @@ class LevelCatalog {
 
     return LevelDefinition(
       id: 100 + wave,
-      name: 'Oleada Infinita #$wave',
-      subtitle: 'Supervivencia progresiva',
-      hint: 'Sobrevive y limpia oleadas cada vez mas rapidas.',
+      name: 'Rotacion Infinita #$wave',
+      subtitle: 'Infinite Spin • Supervivencia',
+      hint: 'Domina la Rotacion Infinita y supera tramos cada vez mas intensos.',
       timeLimitSeconds: (48 - wave * 1.5).clamp(28.0, 48.0),
       spawn: spawn,
       exitPosition: exit,

@@ -171,7 +171,7 @@ class GameController extends ChangeNotifier {
 
     _empEnergy = 0;
     _empWaves.add(EmpWave(origin: _ball.position, maxRadius: empRadius));
-    _spawnBurst(_ball.position, colorValue: 0xFFFF2A85, count: 22, speed: 0.75);
+    _spawnBurst(_ball.position, colorValue: 0xFFFFD166, count: 24, speed: 0.78);
     _emit(GameEvent.empFired);
 
     bool hitSomething = false;
@@ -186,7 +186,7 @@ class GameController extends ChangeNotifier {
         _destroyedWallIds.add(wall.id);
         _score += 75;
         hitSomething = true;
-        _spawnBurst(wall.center, colorValue: 0xFF00F0FF, count: 16, speed: 0.6);
+        _spawnBurst(wall.center, colorValue: 0xFFFF2E93, count: 16, speed: 0.6);
         _emit(GameEvent.wallDestroyed);
       }
     }
@@ -217,7 +217,7 @@ class GameController extends ChangeNotifier {
     }
 
     _showBanner(
-      hitSomething ? 'PULSO EMP IMPACTO' : 'PULSO EMP ACTIVO',
+      hitSomething ? 'NYO-HO! GOLDEN SPIN' : 'GOLDEN SPIN ACTIVO',
       duration: 1.0,
     );
     notifyListeners();
@@ -270,7 +270,7 @@ class GameController extends ChangeNotifier {
     if (physicsResult.maxImpactSpeed > 0.32) {
       _spawnBurst(
         _ball.position,
-        colorValue: 0xFF00F0FF,
+        colorValue: 0xFF22E584,
         count: 6,
         speed: 0.35,
       );
@@ -278,7 +278,7 @@ class GameController extends ChangeNotifier {
     }
 
     if (physicsResult.suckedByBlackHole) {
-      _applyDamage(resetToSpawn: true, reason: 'ATRACCION GRAVITACIONAL');
+      _applyDamage(resetToSpawn: true, reason: 'VORTICE DE GRAVEDAD');
     }
 
     // Estela luminosa de la esfera.
@@ -385,10 +385,10 @@ class GameController extends ChangeNotifier {
         );
 
         if (core.isPhaseHidden) {
-          _showBanner('CRISTAL DE FASE +$gained (x2)', duration: 1.1);
+          _showBanner('RELIQUIA SANTO +$gained (x2)', duration: 1.1);
           _emit(GameEvent.phaseCoreCollected);
         } else if (aligned) {
-          _showBanner('BONUS MAGNETICO +$gained', duration: 0.9);
+          _showBanner('SPIN MAGNETICO +$gained', duration: 0.9);
           _emit(GameEvent.coreCollected);
         } else {
           _emit(GameEvent.coreCollected);
@@ -397,7 +397,7 @@ class GameController extends ChangeNotifier {
     }
 
     if (!wasUnlocked && exitUnlocked) {
-      _showBanner('PORTAL DE SALIDA ABIERTO', duration: 1.5);
+      _showBanner('META DE ETAPA ABIERTA', duration: 1.5);
       _emit(GameEvent.exitUnlocked);
     }
   }
@@ -423,7 +423,7 @@ class GameController extends ChangeNotifier {
     _ball.trail.clear();
     _spawnBurst(to, colorValue: colorValue, count: 14, speed: 0.5);
     _portalCooldown = 0.65;
-    _showBanner('TELETRANSPORTE', duration: 0.8);
+    _showBanner('SALTO DIMENSIONAL D4C', duration: 0.8);
     _emit(GameEvent.portalWarp);
   }
 
@@ -438,7 +438,7 @@ class GameController extends ChangeNotifier {
         laser.end,
       );
       if (dist <= _ball.radius + 0.012) {
-        _applyDamage(resetToSpawn: false, reason: 'IMPACTO LASER');
+        _applyDamage(resetToSpawn: false, reason: 'TRAMPA LASER');
         return;
       }
     }
@@ -453,7 +453,7 @@ class GameController extends ChangeNotifier {
       if (dist <= _ball.radius + drone.definition.radius) {
         final Vec2 knockback = (_ball.position - drone.position).normalized;
         _ball.velocity = knockback * 0.75;
-        _applyDamage(resetToSpawn: false, reason: 'DRON CENTINELA');
+        _applyDamage(resetToSpawn: false, reason: 'STAND ENEMIGO');
         return;
       }
     }

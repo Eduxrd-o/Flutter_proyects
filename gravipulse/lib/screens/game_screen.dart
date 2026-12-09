@@ -239,12 +239,12 @@ class _GameScreenState extends State<GameScreen>
             ),
           ),
           const SizedBox(width: 10),
-          // Nucleos
+          // Estrellas / Reliquias
           _HudBadge(
-            icon: Icons.hexagon,
+            icon: Icons.star,
             color: _controller.exitUnlocked
-                ? AppColors.emerald
-                : AppColors.cyan,
+                ? AppColors.gold
+                : AppColors.steelGreen,
             text:
                 '${_controller.collectedCoresCount}/${_controller.totalCores}',
           ),
@@ -341,12 +341,14 @@ class _GameScreenState extends State<GameScreen>
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              empReady ? 'EMP LISTO (Gira)' : 'Cargando EMP',
+                              empReady
+                                  ? 'GOLDEN SPIN LISTO (Gira)'
+                                  : 'Cargando Golden Spin',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: empReady
-                                    ? AppColors.magenta
+                                    ? AppColors.gold
                                     : AppColors.textSecondary,
                               ),
                             ),
@@ -367,7 +369,7 @@ class _GameScreenState extends State<GameScreen>
                             minHeight: 5,
                             backgroundColor: AppColors.background,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              empReady ? AppColors.magenta : AppColors.cyan,
+                              empReady ? AppColors.gold : AppColors.steelGreen,
                             ),
                           ),
                         ),
@@ -506,10 +508,13 @@ class _GameScreenState extends State<GameScreen>
     final bool hasNext = LevelCatalog.campaignLevels.any(
       (l) => l.id == _controller.level.id + 1,
     );
+    final String winTitle = _controller.starsEarned == 3
+        ? 'ARIGATO, GYRO!'
+        : 'NYO-HO! ETAPA SUPERADA';
     return _OverlayModal(
-      title: 'NIVEL COMPLETADO',
+      title: winTitle,
       subtitle: 'Puntaje final: ${_controller.score} pts',
-      accent: AppColors.emerald,
+      accent: AppColors.gold,
       headerExtra: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -531,18 +536,18 @@ class _GameScreenState extends State<GameScreen>
           ElevatedButton.icon(
             onPressed: _loadNextCampaignLevel,
             icon: const Icon(Icons.arrow_forward),
-            label: const Text('SIGUIENTE NIVEL'),
+            label: const Text('SIGUIENTE ETAPA'),
           ),
         if (hasNext) const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: _restartCurrent,
           icon: const Icon(Icons.replay),
-          label: const Text('REPETIR NIVEL'),
+          label: const Text('REPETIR ETAPA'),
         ),
         const SizedBox(height: 6),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('VOLVER A NIVELES'),
+          child: const Text('VOLVER A ETAPAS'),
         ),
       ],
     );
@@ -550,10 +555,10 @@ class _GameScreenState extends State<GameScreen>
 
   Widget _buildLoseOverlay() {
     final String subtitle = _controller.level.isEndless
-        ? 'Oleada #${_controller.endlessWave} • ${_controller.score} pts'
+        ? 'Tramo #${_controller.endlessWave} • ${_controller.score} pts'
         : 'Puntaje alcanzado: ${_controller.score} pts';
     return _OverlayModal(
-      title: 'MISION FALLIDA',
+      title: 'CAIDO EN LA CARRERA',
       subtitle: subtitle,
       accent: AppColors.danger,
       actions: [

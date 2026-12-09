@@ -22,8 +22,8 @@ class LevelSelectScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'SELECCION DE NIVELES',
-          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.4),
+          'ETAPAS STEEL BALL RUN',
+          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4),
         ),
       ),
       body: AnimatedBuilder(

@@ -60,8 +60,8 @@ class _SensorLabScreenState extends State<SensorLabScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'LABORATORIO DE SENSORES',
-          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.5),
+          'LABORATORIO DE SPIN',
+          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5),
         ),
       ),
       body: AnimatedBuilder(
@@ -119,7 +119,7 @@ class _SensorLabScreenState extends State<SensorLabScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              '1. Acelerometro (Control de movimiento)',
+              '1. Acelerometro (Trayectoria Steel Ball)',
               style: TextStyle(
                 color: AppColors.cyan,
                 fontWeight: FontWeight.w700,
@@ -198,7 +198,7 @@ class _SensorLabScreenState extends State<SensorLabScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  '2. Giroscopio (Pulso EMP)',
+                  '2. Giroscopio (Golden Spin)',
                   style: TextStyle(
                     color: AppColors.magenta,
                     fontWeight: FontWeight.w700,
@@ -206,7 +206,7 @@ class _SensorLabScreenState extends State<SensorLabScreen> {
                   ),
                 ),
                 Text(
-                  'Pulsos: $_pulseCount',
+                  'Spins: $_pulseCount',
                   style: const TextStyle(
                     color: AppColors.gold,
                     fontWeight: FontWeight.w700,
@@ -216,7 +216,7 @@ class _SensorLabScreenState extends State<SensorLabScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Haz un giro rapido de muneca para disparar el Pulso EMP.',
+              'Haz un giro rapido de muneca para lanzar el Golden Spin.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 10),
@@ -282,7 +282,7 @@ class _SensorLabScreenState extends State<SensorLabScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    '3. Magnetometro (Radar)',
+                    '3. Magnetometro (Radar Cadaver Santo)',
                     style: TextStyle(
                       color: AppColors.gold,
                       fontWeight: FontWeight.w700,
