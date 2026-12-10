@@ -1,0 +1,37 @@
+# Proyectos de Flutter — Desarrollo de Aplicaciones Móviles
+
+Repositorio de prácticas y proyectos desarrollados en **Flutter y Dart** para la materia de **Desarrollo de Aplicaciones Móviles** de la **Escuela Politécnica Nacional**.
+
+Cada carpeta corresponde a un proyecto independiente con su propio `README.md` donde se detalla su propósito, estructura, tecnologías utilizadas, capturas de pantalla y guía de ejecución.
+
+---
+
+## Proyectos
+
+| #   | Proyecto                                         | Descripción                                                                          | Novedad                                                |
+| --- | ------------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| 5   | [`GraviPulse `](./gravipulse/)   | Videojuego móvil multi-sensor de física 2D con 6 etapas y modo Rotación Infinita.    | sensors_plus, CustomPainter, Física 2D, SharedPrefs    |
+| 4   | [`Namer App`](./namer_app/)                      | Generador de combinaciones de palabras en español con lista de favoritos adaptable.  | Provider, ChangeNotifier, NavigationRail               |
+| 3   | [`Rolodex`](./rolodex/)                          | Agenda de contactos estilo iOS con grupos, índice alfabético y vista responsiva.     | Cupertino UI, LayoutBuilder, Slivers                   |
+| 2   | [`Wikipedia Reader`](./wikipedia_reader/)        | Lector de artículos aleatorios de Wikipedia en español consumiendo su API REST.      | HTTP, REST API, MVVM, ListenableBuilder                |
+| 1   | [`Birdle`](./birdle/)                            | Juego de adivinanza de palabras de 5 letras en español (estilo Wordle).              | Flutter, Dart, material_ui, AnimatedContainer          |
+
+---
+
+## Ejecución rápida
+
+Para ejecutar cualquiera de los proyectos localmente:
+
+```bash
+cd <carpeta_del_proyecto>
+flutter pub get
+flutter run
+```
+
+---
+
+## Autor
+
+Desarrollado por:
+
+- **Eduardo Ganchala** ([@Eduxrd-o](https://github.com/Eduxrd-o)) · EPN · Periodo 2026B
