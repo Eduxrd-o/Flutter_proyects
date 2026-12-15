@@ -39,6 +39,7 @@ class NearbyHealthController extends ChangeNotifier {
   LocationSnapshot? get location => _location;
   HealthFacilityType? get selectedFilter => _selectedFilter;
   AppFailure? get failure => _failure;
+  List<HealthFacility> get allFacilities => List.unmodifiable(_facilities);
 
   List<HealthFacility> get filteredFacilities {
     if (_selectedFilter == null) return List.unmodifiable(_facilities);

@@ -51,32 +51,35 @@ class NearbyHospitalsScreen extends StatelessWidget {
             ),
           ),
         ),
-        // Filtros por tipo
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              FilterChip(
-                label: const Text('Todos'),
-                selected: ctrl.selectedFilter == null,
-                onSelected: (_) => ctrl.setFilter(null),
-              ),
-              const SizedBox(width: 8),
-              ...HealthFacilityType.values.map(
-                (type) => Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text(type.label),
-                    selected: ctrl.selectedFilter == type,
-                    onSelected: (_) => ctrl.setFilter(type),
+        // Filtros por tipo (solo visibles cuando hay centros cargados)
+        if (ctrl.state == NearbyLoadState.loaded &&
+            ctrl.allFacilities.isNotEmpty) ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                FilterChip(
+                  label: const Text('Todos'),
+                  selected: ctrl.selectedFilter == null,
+                  onSelected: (_) => ctrl.setFilter(null),
+                ),
+                const SizedBox(width: 8),
+                ...HealthFacilityType.values.map(
+                  (type) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      label: Text(type.label),
+                      selected: ctrl.selectedFilter == type,
+                      onSelected: (_) => ctrl.setFilter(type),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
+          const SizedBox(height: 8),
+        ],
         Expanded(child: _buildBody(context, ctrl)),
       ],
     );
@@ -91,6 +94,7 @@ class NearbyHospitalsScreen extends StatelessWidget {
           message:
               'Pulsa buscar para consultar hospitales y clínicas en un radio de 5 km usando tu GPS y OpenStreetMap.',
           primaryActionLabel: 'Buscar centros cercanos',
+          primaryActionIcon: Icons.location_on,
           onPrimaryAction: ctrl.refresh,
         );
 
@@ -115,6 +119,7 @@ class NearbyHospitalsScreen extends StatelessWidget {
             title: 'Permiso de ubicación bloqueado',
             message: failure.message,
             primaryActionLabel: 'Abrir ajustes de la app',
+            primaryActionIcon: Icons.settings,
             onPrimaryAction: ctrl.openAppSettings,
             secondaryActionLabel: 'Reintentar',
             onSecondaryAction: ctrl.refresh,
@@ -127,6 +132,7 @@ class NearbyHospitalsScreen extends StatelessWidget {
             title: 'GPS desactivado',
             message: failure.message,
             primaryActionLabel: 'Activar ubicación',
+            primaryActionIcon: Icons.location_on,
             onPrimaryAction: ctrl.openLocationSettings,
             secondaryActionLabel: 'Reintentar',
             onSecondaryAction: ctrl.refresh,
@@ -139,6 +145,29 @@ class NearbyHospitalsScreen extends StatelessWidget {
             title: 'Permiso de ubicación necesario',
             message: failure.message,
             primaryActionLabel: 'Conceder permiso',
+            primaryActionIcon: Icons.security,
+            onPrimaryAction: ctrl.refresh,
+          );
+        }
+        if (failure is TimeoutFailure) {
+          return StateFeedbackView(
+            icon: Icons.timer_off_rounded,
+            iconColor: AppTheme.warningAmber,
+            title: 'Tiempo de espera agotado',
+            message: failure.message,
+            primaryActionLabel: 'Reintentar',
+            primaryActionIcon: Icons.refresh,
+            onPrimaryAction: ctrl.refresh,
+          );
+        }
+        if (failure is ValidationFailure) {
+          return StateFeedbackView(
+            icon: Icons.error_outline_rounded,
+            iconColor: AppTheme.emergencyRed,
+            title: 'Datos de ubicación inválidos',
+            message: failure.message,
+            primaryActionLabel: 'Reintentar',
+            primaryActionIcon: Icons.refresh,
             onPrimaryAction: ctrl.refresh,
           );
         }
@@ -148,6 +177,7 @@ class NearbyHospitalsScreen extends StatelessWidget {
           title: 'No se pudieron cargar los centros cercanos',
           message: failure?.message ?? 'Error de conexión.',
           primaryActionLabel: 'Reintentar',
+          primaryActionIcon: Icons.refresh,
           onPrimaryAction: ctrl.refresh,
         );
 
@@ -158,6 +188,7 @@ class NearbyHospitalsScreen extends StatelessWidget {
           message:
               'No se encontraron hospitales o clínicas en OpenStreetMap dentro de 5 km de tu posición actual.',
           primaryActionLabel: 'Buscar de nuevo',
+          primaryActionIcon: Icons.refresh,
           onPrimaryAction: ctrl.refresh,
         );
 
@@ -170,6 +201,7 @@ class NearbyHospitalsScreen extends StatelessWidget {
             message:
                 'Prueba seleccionando "Todos" para ver todos los centros médicos encontrados.',
             primaryActionLabel: 'Mostrar todos',
+            primaryActionIcon: Icons.filter_alt_off,
             onPrimaryAction: () => ctrl.setFilter(null),
           );
         }

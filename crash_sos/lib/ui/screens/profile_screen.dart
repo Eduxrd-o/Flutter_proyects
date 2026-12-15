@@ -1,6 +1,7 @@
 import 'package:crash_sos/controllers/profile_controller.dart';
 import 'package:crash_sos/core/theme/app_theme.dart';
 import 'package:crash_sos/core/utils/validators.dart';
+import 'package:crash_sos/models/emergency_profile.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -76,6 +77,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         ),
+        if (ctrl.error != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.emergencyRed.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppTheme.emergencyRed.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.error_outline, color: AppTheme.emergencyRed),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    ctrl.error!.message,
+                    style: const TextStyle(
+                      color: AppTheme.emergencyRed,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         // Sección contactos de emergencia
         Card(
@@ -86,13 +117,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'Contactos de Emergencia',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Text(
+                        'Contactos de Emergencia',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     FilledButton.tonalIcon(
                       onPressed: () => _showAddContactDialog(context, ctrl),
                       icon: const Icon(Icons.person_add, size: 18),
@@ -109,30 +144,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   )
                 else
-                  ...ctrl.profile.contacts.map(
-                    (contact) => ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(
-                        backgroundColor:
-                            AppTheme.emergencyRed.withValues(alpha: 0.14),
-                        child: const Icon(
-                          Icons.contact_phone_outlined,
-                          color: AppTheme.emergencyRed,
+                  ...ctrl.profile.contacts.indexed.map(
+                    (entry) {
+                      final (index, contact) = entry;
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundColor:
+                              AppTheme.emergencyRed.withValues(alpha: 0.14),
+                          child: const Icon(
+                            Icons.contact_phone_outlined,
+                            color: AppTheme.emergencyRed,
+                          ),
                         ),
-                      ),
-                      title: Text(
-                        contact.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        '${contact.relationship} • ${Validators.maskPhone(contact.phone)}',
-                      ),
-                      trailing: IconButton(
-                        tooltip: 'Eliminar contacto',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => ctrl.removeContact(contact.id),
-                      ),
-                    ),
+                        title: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                contact.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (index == 0) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.safeGreen
+                                      .withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Text(
+                                  'Principal',
+                                  style: TextStyle(
+                                    color: AppTheme.safeGreen,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        subtitle: Text(
+                          '${contact.relationship} • ${Validators.maskPhone(contact.phone)}',
+                        ),
+                        trailing: IconButton(
+                          tooltip: 'Eliminar contacto',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: ctrl.isSaving
+                              ? null
+                              : () => _confirmRemoveContact(
+                                    context,
+                                    ctrl,
+                                    contact,
+                                  ),
+                        ),
+                      );
+                    },
                   ),
               ],
             ),
@@ -167,6 +243,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _bloodType,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Tipo de sangre',
                       prefixIcon: Icon(Icons.bloodtype_outlined),
@@ -204,11 +281,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      const Text(
-                        'Cuenta regresiva anti-falso positivo:',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      const Expanded(
+                        child: Text(
+                          'Cuenta regresiva anti-falso positivo:',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Text(
                         '$_countdownSeconds s',
                         style: const TextStyle(
@@ -247,6 +326,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _confirmRemoveContact(
+    BuildContext context,
+    ProfileController ctrl,
+    EmergencyContact contact,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Eliminar contacto'),
+        content: Text(
+          '¿Deseas eliminar a ${contact.name} de tus contactos de emergencia?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.emergencyRed,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final ok = await ctrl.removeContact(contact.id);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? 'Contacto ${contact.name} eliminado.'
+                : (ctrl.error?.message ?? 'No se pudo eliminar el contacto.'),
+          ),
+        ),
+      );
   }
 
   Future<void> _saveMedicalProfile(
@@ -299,6 +421,7 @@ class _AddContactDialogState extends State<_AddContactDialog> {
   final _relationCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   String? _submitError;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -320,6 +443,7 @@ class _AddContactDialogState extends State<_AddContactDialog> {
             children: [
               TextFormField(
                 controller: _nameCtrl,
+                enabled: !_isSubmitting,
                 decoration: const InputDecoration(
                   labelText: 'Nombre *',
                   hintText: 'Ej. María Pérez',
@@ -330,6 +454,7 @@ class _AddContactDialogState extends State<_AddContactDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _relationCtrl,
+                enabled: !_isSubmitting,
                 decoration: const InputDecoration(
                   labelText: 'Relación (opcional)',
                   hintText: 'Ej. Madre, Hermano, Pareja',
@@ -338,6 +463,7 @@ class _AddContactDialogState extends State<_AddContactDialog> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _phoneCtrl,
+                enabled: !_isSubmitting,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
                   labelText: 'Teléfono *',
@@ -361,26 +487,41 @@ class _AddContactDialogState extends State<_AddContactDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancelar'),
         ),
         FilledButton(
-          onPressed: () async {
-            if (!_formKey.currentState!.validate()) return;
-            final err = await widget.controller.addContact(
-              name: _nameCtrl.text,
-              relationship: _relationCtrl.text,
-              phone: _phoneCtrl.text,
-            );
-            if (!mounted) return;
-            if (err != null) {
-              setState(() => _submitError = err);
-              return;
-            }
-            if (!context.mounted) return;
-            Navigator.of(context).pop();
-          },
-          child: const Text('Guardar'),
+          onPressed: _isSubmitting
+              ? null
+              : () async {
+                  if (!_formKey.currentState!.validate()) return;
+                  setState(() {
+                    _isSubmitting = true;
+                    _submitError = null;
+                  });
+                  final err = await widget.controller.addContact(
+                    name: _nameCtrl.text,
+                    relationship: _relationCtrl.text,
+                    phone: _phoneCtrl.text,
+                  );
+                  if (!mounted) return;
+                  if (err != null) {
+                    setState(() {
+                      _isSubmitting = false;
+                      _submitError = err;
+                    });
+                    return;
+                  }
+                  if (!context.mounted) return;
+                  Navigator.of(context).pop();
+                },
+          child: _isSubmitting
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Guardar'),
         ),
       ],
     );

@@ -17,6 +17,13 @@ class NetworkFailure extends AppFailure {
   ]);
 }
 
+class TimeoutFailure extends NetworkFailure {
+  const TimeoutFailure([
+    super.message =
+        'El servicio tardó demasiado en responder. Intenta nuevamente en unos segundos.',
+  ]);
+}
+
 class PermissionDeniedFailure extends AppFailure {
   const PermissionDeniedFailure([
     super.message =

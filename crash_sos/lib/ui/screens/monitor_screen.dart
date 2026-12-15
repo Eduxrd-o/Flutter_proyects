@@ -1,5 +1,6 @@
 import 'package:crash_sos/controllers/monitor_controller.dart';
 import 'package:crash_sos/controllers/profile_controller.dart';
+import 'package:crash_sos/core/errors/app_failure.dart';
 import 'package:crash_sos/core/theme/app_theme.dart';
 import 'package:crash_sos/models/sensitivity_profile.dart';
 import 'package:crash_sos/ui/widgets/g_force_gauge.dart';
@@ -7,10 +8,39 @@ import 'package:crash_sos/ui/widgets/severity_badge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class MonitorScreen extends StatelessWidget {
+class MonitorScreen extends StatefulWidget {
   const MonitorScreen({super.key, required this.onNavigateToProfile});
 
   final VoidCallback onNavigateToProfile;
+
+  @override
+  State<MonitorScreen> createState() => _MonitorScreenState();
+}
+
+class _MonitorScreenState extends State<MonitorScreen> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _showFeedbackSnackBar(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +49,7 @@ class MonitorScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     final bool isActive = monitor.isMonitoring;
+    final AppFailure? locationPrecheckFailure = monitor.locationPrecheckFailure;
     final Color statusColor = monitor.sensorUnavailable
         ? AppTheme.warningAmber
         : isActive
@@ -26,6 +57,7 @@ class MonitorScreen extends StatelessWidget {
             : theme.colorScheme.outline;
 
     return ListView(
+      controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
         if (!profileCtrl.profile.hasContacts)
@@ -44,7 +76,7 @@ class MonitorScreen extends StatelessWidget {
                 'Aún no tienes contactos SOS guardados. Si ocurre una alerta, se usará el 911 por defecto.',
               ),
               trailing: TextButton(
-                onPressed: onNavigateToProfile,
+                onPressed: widget.onNavigateToProfile,
                 child: const Text('Configurar'),
               ),
             ),
@@ -60,7 +92,10 @@ class MonitorScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.health_and_safety, color: AppTheme.warningAmber),
+                      const Icon(
+                        Icons.health_and_safety,
+                        color: AppTheme.warningAmber,
+                      ),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
@@ -68,6 +103,7 @@ class MonitorScreen extends StatelessWidget {
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       SeverityBadge(
                         severity: monitor.pendingModerateWarning!.severity,
                         score: monitor.pendingModerateWarning!.severityScore,
@@ -99,6 +135,96 @@ class MonitorScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        ],
+        if (isActive && locationPrecheckFailure != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.warningAmber.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppTheme.warningAmber.withValues(alpha: 0.45),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      locationPrecheckFailure is LocationDisabledFailure
+                          ? Icons.gps_off
+                          : Icons.location_off_outlined,
+                      color: AppTheme.warningAmber,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Escudo activo sin GPS: ${locationPrecheckFailure.message}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: () {
+                      if (locationPrecheckFailure is LocationDisabledFailure) {
+                        monitor.openLocationSettings();
+                      } else {
+                        monitor.openAppSettings();
+                      }
+                    },
+                    icon: Icon(
+                      locationPrecheckFailure is LocationDisabledFailure
+                          ? Icons.location_on
+                          : Icons.settings,
+                      size: 16,
+                    ),
+                    label: Text(
+                      locationPrecheckFailure is LocationDisabledFailure
+                          ? 'Activar ubicación'
+                          : 'Abrir ajustes',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (monitor.lastStatusFeedback != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.6,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.info_outline, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    monitor.lastStatusFeedback!,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -156,14 +282,21 @@ class MonitorScreen extends StatelessWidget {
                     Expanded(
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor:
-                              isActive ? theme.colorScheme.secondary : AppTheme.safeGreen,
+                          backgroundColor: isActive
+                              ? theme.colorScheme.secondary
+                              : AppTheme.safeGreen,
                         ),
                         onPressed: monitor.toggleMonitoring,
                         icon: Icon(
-                          isActive ? Icons.pause_circle_outline : Icons.play_arrow_rounded,
+                          isActive
+                              ? Icons.pause_circle_outline
+                              : Icons.play_arrow_rounded,
                         ),
-                        label: Text(isActive ? 'Pausar escudo' : 'Activar escudo'),
+                        label: Text(
+                          isActive ? 'Pausar escudo' : 'Activar escudo',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -211,56 +344,48 @@ class MonitorScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                SegmentedButton<SensitivityProfile>(
-                  segments: SensitivityProfile.values
-                      .map(
-                        (profile) => ButtonSegment<SensitivityProfile>(
-                          value: profile,
-                          label: Text(
-                            profile.label,
-                            overflow: TextOverflow.ellipsis,
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<SensitivityProfile>(
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                      padding: WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                      ),
+                    ),
+                    segments: SensitivityProfile.values
+                        .map(
+                          (profile) => ButtonSegment<SensitivityProfile>(
+                            value: profile,
+                            label: Text(
+                              profile.label,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
                           ),
-                        ),
-                      )
-                      .toList(),
-                  selected: {monitor.sensitivityProfile},
-                  onSelectionChanged: (selection) {
-                    if (selection.isNotEmpty) {
-                      monitor.setSensitivityProfile(selection.first);
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (monitor.lastStatusFeedback != null) ...[
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    monitor.lastStatusFeedback!,
-                    style: theme.textTheme.bodySmall,
+                        )
+                        .toList(),
+                    selected: {monitor.sensitivityProfile},
+                    onSelectionChanged: (selection) {
+                      if (selection.isNotEmpty) {
+                        monitor.setSensitivityProfile(selection.first);
+                      }
+                    },
                   ),
                 ),
               ],
             ),
           ),
-        ],
+        ),
         const SizedBox(height: 12),
         // Panel de simulación controlada para laboratorio / sustentación
         Card(
           child: ExpansionTile(
-            leading: const Icon(Icons.science_outlined, color: AppTheme.infoBlue),
+            leading:
+                const Icon(Icons.science_outlined, color: AppTheme.infoBlue),
             title: const Text(
               'Simulador de Pruebas (Laboratorio)',
               style: TextStyle(fontWeight: FontWeight.bold),
@@ -290,7 +415,14 @@ class MonitorScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: monitor.simulateModerateFall,
+                  onPressed: () {
+                    monitor.simulateModerateFall();
+                    _scrollToTop();
+                    _showFeedbackSnackBar(
+                      monitor.lastStatusFeedback ??
+                          'Caída moderada simulada: revisa la tarjeta "¿Estás bien?" en la parte superior.',
+                    );
+                  },
                   icon: const Icon(Icons.warning_amber_rounded),
                   label: const Text('Simular caída moderada (verificación)'),
                 ),
@@ -299,7 +431,14 @@ class MonitorScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: monitor.simulatePocketFalsePositive,
+                  onPressed: () {
+                    monitor.simulatePocketFalsePositive();
+                    _scrollToTop();
+                    _showFeedbackSnackBar(
+                      monitor.lastStatusFeedback ??
+                          'Falso positivo filtrado: no se activó la alerta SOS.',
+                    );
+                  },
                   icon: const Icon(Icons.filter_alt_outlined),
                   label: const Text('Simular falso positivo (bolsillo/bache)'),
                 ),

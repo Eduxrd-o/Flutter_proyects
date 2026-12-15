@@ -8,6 +8,7 @@ class StateFeedbackView extends StatelessWidget {
     required this.message,
     this.primaryActionLabel,
     this.onPrimaryAction,
+    this.primaryActionIcon = Icons.refresh,
     this.secondaryActionLabel,
     this.onSecondaryAction,
     this.iconColor,
@@ -18,6 +19,7 @@ class StateFeedbackView extends StatelessWidget {
   final String message;
   final String? primaryActionLabel;
   final VoidCallback? onPrimaryAction;
+  final IconData primaryActionIcon;
   final String? secondaryActionLabel;
   final VoidCallback? onSecondaryAction;
   final Color? iconColor;
@@ -26,7 +28,7 @@ class StateFeedbackView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -56,7 +58,7 @@ class StateFeedbackView extends StatelessWidget {
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: onPrimaryAction,
-                icon: const Icon(Icons.refresh),
+                icon: Icon(primaryActionIcon),
                 label: Text(primaryActionLabel!),
               ),
             ],

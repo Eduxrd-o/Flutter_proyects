@@ -16,10 +16,15 @@ import 'package:crash_sos/services/secure_storage_service.dart';
 import 'package:crash_sos/services/sensor_service.dart';
 import 'package:crash_sos/services/sos_dispatch_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeSensorService implements SensorService {
+  _FakeSensorService({this.stream});
+
+  final Stream<SensorSample>? stream;
+
   @override
   bool get gyroscopeAvailable => true;
 
@@ -27,7 +32,7 @@ class _FakeSensorService implements SensorService {
   ValueListenable<bool>? get gyroscopeAvailability => null;
 
   @override
-  Stream<SensorSample> watchSensors() => const Stream.empty();
+  Stream<SensorSample> watchSensors() => stream ?? const Stream.empty();
 }
 
 class _FakeLocationService implements LocationService {
@@ -87,7 +92,10 @@ class _FakeHealthApiService implements NearbyHealthApiService {
 }
 
 class _InMemorySecureStorage implements SecureStorageService {
-  EmergencyProfile _profile = const EmergencyProfile();
+  _InMemorySecureStorage({EmergencyProfile? initialProfile})
+      : _profile = initialProfile ?? const EmergencyProfile();
+
+  EmergencyProfile _profile;
 
   @override
   Future<EmergencyProfile> loadProfile() async => _profile;
@@ -161,13 +169,17 @@ void main() {
   Widget buildTestApp({
     AppFailure? locationFailure,
     AlertFeedbackService? alertFeedbackService,
+    SensorService? sensorService,
+    EmergencyProfile? initialProfile,
   }) {
     return CrashSosApp(
-      sensorService: _FakeSensorService(),
+      sensorService: sensorService ?? _FakeSensorService(),
       locationService: _FakeLocationService(failureToThrow: locationFailure),
       geocodingService: _FakeGeocodingService(),
       healthApiService: _FakeHealthApiService(),
-      secureStorageService: _InMemorySecureStorage(),
+      secureStorageService: _InMemorySecureStorage(
+        initialProfile: initialProfile,
+      ),
       historyStorageService: _InMemoryHistoryStorage(),
       dispatchService: _FakeDispatchService(),
       alertFeedbackService:
@@ -274,8 +286,122 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Laura Mendoza'), findsOneWidget);
+    expect(find.text('Principal'), findsOneWidget);
     // Verifica enmascaramiento de PII en pantalla.
     expect(find.textContaining('2233'), findsOneWidget);
     expect(find.textContaining('+573001112233'), findsNothing);
+
+    // Pide confirmación antes de eliminar y muestra SnackBar al confirmar.
+    await tester.tap(find.byTooltip('Eliminar contacto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eliminar contacto'), findsOneWidget);
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Laura Mendoza'), findsNothing);
+    expect(find.text('Contacto Laura Mendoza eliminado.'), findsOneWidget);
+  });
+
+  testWidgets('narrow 360dp viewport renders ICE card, copies SOS message and preserves Profile form across overlay', (tester) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    String? copiedText;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        final args = call.arguments as Map<dynamic, dynamic>;
+        copiedText = args['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    final sensorCtrl = StreamController<SensorSample>.broadcast();
+    addTearDown(sensorCtrl.close);
+
+    await tester.pumpWidget(
+      buildTestApp(
+        sensorService: _FakeSensorService(stream: sensorCtrl.stream),
+        initialProfile: const EmergencyProfile(
+          fullName: 'Carlos Ramírez',
+          bloodType: 'O+',
+          allergies: 'Penicilina',
+          medicalNotes: 'Asma leve',
+          contacts: [
+            EmergencyContact(
+              id: 'c1',
+              name: 'María Alejandra Fernández de la Cruz',
+              relationship: 'Madre',
+              phone: '+573001112233',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Activa escudo y verifica badge discreto en AppBar.
+    await tester.tap(find.text('Activar escudo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Escudo activo'), findsOneWidget);
+
+    // Escribe texto temporal en Perfil sin guardar para confirmar que no se desmonta.
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    final allergiesField = find.widgetWithText(
+      TextFormField,
+      'Alergias conocidas (opcional)',
+    );
+    await tester.enterText(allergiesField, 'Penicilina y látex');
+    await tester.pumpAndSettle();
+
+    // Regresa a Monitor y dispara SOS manual para verificar superposición y Tarjeta ICE.
+    await tester.tap(find.text('Monitor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SOS'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('Tarjeta Médica ICE'), findsOneWidget);
+    expect(find.text('O+'), findsOneWidget);
+    expect(find.text('Vista previa del mensaje SOS'), findsOneWidget);
+
+    final copyBtn = find.text('Copiar mensaje SOS');
+    await tester.ensureVisible(copyBtn);
+    await tester.tap(copyBtn);
+    await tester.pump();
+    expect(copiedText, contains('ALERTA SOS - Carlos Ramírez'));
+    expect(find.text('Mensaje SOS copiado al portapapeles.'), findsOneWidget);
+
+    // Cancela alerta y confirma que el formulario en Perfil conservó su estado.
+    final cancelBtn = find.text('ESTOY BIEN — CANCELAR ALERTA');
+    await tester.ensureVisible(cancelBtn);
+    await tester.tap(cancelBtn);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Penicilina y látex'), findsOneWidget);
+  });
+
+  testWidgets('hospitals tab hides filter chips on TimeoutFailure and shows timer_off icon', (tester) async {
+    await tester.pumpWidget(
+      buildTestApp(locationFailure: const TimeoutFailure()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Hospitales'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.timer_off_rounded), findsOneWidget);
+    expect(find.byType(FilterChip), findsNothing);
   });
 }

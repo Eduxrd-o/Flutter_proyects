@@ -27,77 +27,93 @@ class GForceGauge extends StatelessWidget {
             ? AppTheme.warningAmber
             : AppTheme.safeGreen;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.sensors, color: barColor),
-                const SizedBox(width: 8),
-                Text(
-                  'Telemetría en Tiempo Real',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Spacer(),
-                if (isVerifying)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.warningAmber.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text(
-                      'Verificando impacto...',
-                      style: TextStyle(
-                        color: AppTheme.warningAmber,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+    return Semantics(
+      container: true,
+      label:
+          'Telemetría en tiempo real: aceleración ${currentG.toStringAsFixed(2)} G, '
+          'umbral ${thresholdG.toStringAsFixed(1)} G, '
+          'giroscopio ${angularVelocity.toStringAsFixed(1)} radianes por segundo, '
+          'pico de sesión ${peakG.toStringAsFixed(1)} G'
+          '${isVerifying ? ', verificando impacto' : ''}.',
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.sensors, color: barColor),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Telemetría en Tiempo Real',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: _MetricTile(
-                    label: 'Aceleración',
-                    value: '${currentG.toStringAsFixed(2)} G',
-                    subtitle: 'Umbral ${thresholdG.toStringAsFixed(1)} G',
-                    accent: barColor,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _MetricTile(
-                    label: 'Giroscopio',
-                    value: '${angularVelocity.toStringAsFixed(1)} rad/s',
-                    subtitle: 'Pico ${peakG.toStringAsFixed(1)} G',
-                    accent: AppTheme.infoBlue,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: normalized,
-                minHeight: 10,
-                color: barColor,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  if (isVerifying) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.warningAmber.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'Verificando impacto...',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppTheme.warningAmber,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MetricTile(
+                      label: 'Aceleración',
+                      value: '${currentG.toStringAsFixed(2)} G',
+                      subtitle: 'Umbral ${thresholdG.toStringAsFixed(1)} G',
+                      accent: barColor,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MetricTile(
+                      label: 'Giroscopio',
+                      value: '${angularVelocity.toStringAsFixed(1)} rad/s',
+                      subtitle: 'Pico ${peakG.toStringAsFixed(1)} G',
+                      accent: AppTheme.infoBlue,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: normalized,
+                  minHeight: 10,
+                  color: barColor,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

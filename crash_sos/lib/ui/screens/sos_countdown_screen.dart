@@ -4,7 +4,10 @@ import 'package:crash_sos/core/config/app_config.dart';
 import 'package:crash_sos/core/errors/app_failure.dart';
 import 'package:crash_sos/core/theme/app_theme.dart';
 import 'package:crash_sos/core/utils/geo_utils.dart';
+import 'package:crash_sos/domain/sos_message_builder.dart';
+import 'package:crash_sos/models/emergency_profile.dart';
 import 'package:crash_sos/ui/widgets/severity_badge.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -23,44 +26,53 @@ class SosCountdownScreen extends StatelessWidget {
     final double progress = monitor.totalCountdownSeconds > 0
         ? monitor.remainingSeconds / monitor.totalCountdownSeconds
         : 0.0;
+    final sosMessage = SosMessageBuilder.build(
+      profile: profile,
+      assessment: assessment,
+      location: monitor.alertLocation,
+      nearestHospital: monitor.alertNearestHospital,
+    );
 
     return PopScope(
       canPop: false,
-      child: Scaffold(
-        backgroundColor: const Color(0xFF1C0C0C),
-        body: SafeArea(
+      child: ScaffoldMessenger(
+        child: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: const Color(0xFF1C0C0C),
+            body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.emergency_share,
-                          color: Colors.redAccent,
-                          size: 28,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'ALERTA CRASH SOS',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.0,
-                          ),
-                        ),
-                      ],
+                    const Icon(
+                      Icons.emergency_share,
+                      color: Colors.redAccent,
+                      size: 28,
                     ),
-                    if (assessment != null)
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'ALERTA CRASH SOS',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ),
+                    if (assessment != null) ...[
+                      const SizedBox(width: 8),
                       SeverityBadge(
                         severity: assessment.severity,
                         score: assessment.severityScore,
                       ),
+                    ],
                   ],
                 ),
                 if (isSimulated) ...[
@@ -114,57 +126,65 @@ class SosCountdownScreen extends StatelessWidget {
                 ],
                 const SizedBox(height: 14),
                 // Contador circular
-                Center(
-                  child: SizedBox(
-                    width: 146,
-                    height: 146,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: 146,
-                          height: 146,
-                          child: CircularProgressIndicator(
-                            value: expired ? 1.0 : progress,
-                            strokeWidth: 10,
-                            color: expired
-                                ? Colors.orangeAccent
-                                : AppTheme.emergencyRed,
-                            backgroundColor: Colors.white12,
+                Semantics(
+                  liveRegion: true,
+                  label: expired
+                      ? (isSimulated
+                          ? 'Cuenta regresiva finalizada en modo simulacro seguro'
+                          : 'Cuenta regresiva finalizada, alerta SOS lista para despacho')
+                      : 'Cuenta regresiva de emergencia: ${monitor.remainingSeconds} segundos restantes',
+                  child: Center(
+                    child: SizedBox(
+                      width: 146,
+                      height: 146,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox(
+                            width: 146,
+                            height: 146,
+                            child: CircularProgressIndicator(
+                              value: expired ? 1.0 : progress,
+                              strokeWidth: 10,
+                              color: expired
+                                  ? Colors.orangeAccent
+                                  : AppTheme.emergencyRed,
+                              backgroundColor: Colors.white12,
+                            ),
                           ),
-                        ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              expired ? 'SOS' : '${monitor.remainingSeconds}s',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 42,
-                                fontWeight: FontWeight.w900,
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                expired ? 'SOS' : '${monitor.remainingSeconds}s',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 42,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
-                            ),
-                            Text(
-                              expired
-                                  ? (isSimulated
-                                      ? 'SIMULACRO SEGURO'
-                                      : monitor.hasDispatchError
-                                          ? 'REVISAR DESPACHO'
-                                          : dispatchMessage != null
-                                              ? 'DESPACHO PROCESADO'
-                                              : 'LISTO PARA ENVÍO')
-                                  : (isSimulated
-                                      ? 'SIMULACRO ACTIVO'
-                                      : 'ENVÍO AUTOMÁTICO'),
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
+                              Text(
+                                expired
+                                    ? (isSimulated
+                                        ? 'SIMULACRO SEGURO'
+                                        : monitor.hasDispatchError
+                                            ? 'REVISAR DESPACHO'
+                                            : dispatchMessage != null
+                                                ? 'DESPACHO PROCESADO'
+                                                : 'LISTO PARA ENVÍO')
+                                    : (isSimulated
+                                        ? 'SIMULACRO ACTIVO'
+                                        : 'ENVÍO AUTOMÁTICO'),
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -226,6 +246,44 @@ class SosCountdownScreen extends StatelessWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 14),
+                // Botón gigante de cancelación visible sin scroll para evitar falsos positivos
+                if (!expired)
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.safeGreen,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 16,
+                        horizontal: 12,
+                      ),
+                    ),
+                    onPressed: () async {
+                      await monitor.cancelActiveAlert();
+                    },
+                    icon: const Icon(Icons.check_circle_outline, size: 26),
+                    label: const Text(
+                      'ESTOY BIEN — CANCELAR ALERTA',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  )
+                else
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white38),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    onPressed: monitor.closeDispatchedAlert,
+                    icon: const Icon(Icons.close),
+                    label: const Text('Cerrar pantalla de alerta'),
+                  ),
+                const SizedBox(height: 12),
+                // Tarjeta Médica ICE compacta para socorristas
+                _IceMedicalCard(profile: profile),
                 const SizedBox(height: 12),
                 // Contexto de ubicación y hospital cercano
                 Container(
@@ -246,14 +304,17 @@ class SosCountdownScreen extends StatelessWidget {
                             size: 18,
                           ),
                           const SizedBox(width: 6),
-                          const Text(
-                            'Contexto de Emergencia',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
+                          const Expanded(
+                            child: Text(
+                              'Contexto de Emergencia',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                          const Spacer(),
                           if (monitor.isEnrichingContext)
                             const SizedBox(
                               width: 14,
@@ -361,37 +422,22 @@ class SosCountdownScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                // Botón gigante de cancelación para evitar falsos positivos
-                if (!expired)
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.safeGreen,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    onPressed: () async {
-                      await monitor.cancelActiveAlert();
-                    },
-                    icon: const Icon(Icons.check_circle_outline, size: 26),
-                    label: const Text(
-                      'ESTOY BIEN — CANCELAR ALERTA',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  )
-                else
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white38),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    onPressed: monitor.closeDispatchedAlert,
-                    icon: const Icon(Icons.close),
-                    label: const Text('Cerrar pantalla de alerta'),
-                  ),
+                const SizedBox(height: 12),
+                // Vista previa colapsable del mensaje SOS + botón copiar
+                _SosMessagePreviewCard(
+                  message: sosMessage,
+                  onCopy: () async {
+                    await Clipboard.setData(ClipboardData(text: sosMessage));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(
+                          content: Text('Mensaje SOS copiado al portapapeles.'),
+                        ),
+                      );
+                  },
+                ),
                 const SizedBox(height: 14),
                 Text(
                   'Acciones de despacho inmediato:',
@@ -444,7 +490,10 @@ class SosCountdownScreen extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.redAccent,
                     side: const BorderSide(color: Colors.redAccent),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                      horizontal: 12,
+                    ),
                   ),
                   onPressed: () async {
                     final error = await monitor.dispatchCallNow();
@@ -463,12 +512,229 @@ class SosCountdownScreen extends StatelessWidget {
                         : (isSimulated
                             ? 'Simular llamada a Emergencias (${AppConfig.defaultEmergencyNumber})'
                             : 'Abrir marcador de Emergencias (${AppConfig.defaultEmergencyNumber})'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
             ),
           ),
         ),
+      ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IceMedicalCard extends StatelessWidget {
+  const _IceMedicalCard({required this.profile});
+
+  final EmergencyProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final fullName = profile.fullName.trim();
+    final hasBloodType =
+        profile.bloodType.isNotEmpty && profile.bloodType != 'No especificado';
+    final allergies = profile.allergies.trim();
+    final notes = profile.medicalNotes.trim();
+    final hasAnyData = fullName.isNotEmpty ||
+        hasBloodType ||
+        allergies.isNotEmpty ||
+        notes.isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.red.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.medical_information_outlined,
+                color: Colors.redAccent,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'Tarjeta Médica ICE',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (hasBloodType)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.emergencyRed,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    profile.bloodType,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (!hasAnyData)
+            const Text(
+              'Aún no tienes una ficha médica completa. Configúrala en Perfil para mostrar datos vitales a socorristas.',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            )
+          else ...[
+            if (fullName.isNotEmpty)
+              _IceInfoLine(label: 'Paciente', value: fullName),
+            if (hasBloodType)
+              _IceInfoLine(label: 'Tipo de sangre', value: profile.bloodType),
+            if (allergies.isNotEmpty)
+              _IceInfoLine(label: 'Alergias', value: allergies),
+            if (notes.isNotEmpty)
+              _IceInfoLine(label: 'Notas médicas', value: notes),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _IceInfoLine extends StatelessWidget {
+  const _IceInfoLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label: ',
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            TextSpan(
+              text: value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SosMessagePreviewCard extends StatelessWidget {
+  const _SosMessagePreviewCard({
+    required this.message,
+    required this.onCopy,
+  });
+
+  final String message;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.06),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Colors.white12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Theme(
+            data: Theme.of(context).copyWith(
+              dividerColor: Colors.transparent,
+            ),
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+              childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+              iconColor: Colors.white70,
+              collapsedIconColor: Colors.white70,
+              leading: const Icon(
+                Icons.message_outlined,
+                color: Colors.white70,
+                size: 18,
+              ),
+              title: const Text(
+                'Vista previa del mensaje SOS',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.28),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: SelectableText(
+                    message,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Colors.white24),
+                visualDensity: VisualDensity.compact,
+              ),
+              onPressed: onCopy,
+              icon: const Icon(Icons.copy_rounded, size: 16),
+              label: const Text(
+                'Copiar mensaje SOS',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

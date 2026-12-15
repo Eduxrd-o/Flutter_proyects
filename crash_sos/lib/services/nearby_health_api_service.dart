@@ -80,7 +80,7 @@ out center 30;
           originLon: longitude,
         );
       } on TimeoutException {
-        lastFailure = const NetworkFailure(
+        lastFailure = const TimeoutFailure(
           'El servicio de centros de salud tardó demasiado en responder.',
         );
       } catch (_) {

@@ -1,5 +1,6 @@
 import 'package:crash_sos/controllers/monitor_controller.dart';
 import 'package:crash_sos/controllers/nearby_health_controller.dart';
+import 'package:crash_sos/core/theme/app_theme.dart';
 import 'package:crash_sos/ui/screens/history_screen.dart';
 import 'package:crash_sos/ui/screens/monitor_screen.dart';
 import 'package:crash_sos/ui/screens/nearby_hospitals_screen.dart';
@@ -40,10 +41,9 @@ class _HomeShellState extends State<HomeShell> {
     final hasActiveAlert = context.select<MonitorController, bool>(
       (ctrl) => ctrl.hasActiveAlert,
     );
-
-    if (hasActiveAlert) {
-      return const SosCountdownScreen();
-    }
+    final isMonitoring = context.select<MonitorController, bool>(
+      (ctrl) => ctrl.isMonitoring,
+    );
 
     final screens = [
       MonitorScreen(
@@ -54,43 +54,100 @@ class _HomeShellState extends State<HomeShell> {
       const ProfileScreen(),
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _titles[_selectedIndex],
-          style: const TextStyle(fontWeight: FontWeight.w800),
+    return Stack(
+      children: [
+        ExcludeSemantics(
+          excluding: hasActiveAlert,
+          child: IgnorePointer(
+            ignoring: hasActiveAlert,
+            child: Scaffold(
+              appBar: AppBar(
+                title: Text(
+                  _titles[_selectedIndex],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                actions: [
+                  if (isMonitoring)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: Semantics(
+                        label: 'Escudo de monitoreo activo',
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.safeGreen.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: AppTheme.safeGreen.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.shield,
+                                size: 14,
+                                color: AppTheme.safeGreen,
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                'Escudo activo',
+                                style: TextStyle(
+                                  color: AppTheme.safeGreen,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              body: IndexedStack(
+                index: _selectedIndex,
+                children: screens,
+              ),
+              bottomNavigationBar: NavigationBar(
+                selectedIndex: _selectedIndex,
+                onDestinationSelected: _onTabSelected,
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.shield_outlined),
+                    selectedIcon: Icon(Icons.shield),
+                    label: 'Monitor',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.local_hospital_outlined),
+                    selectedIcon: Icon(Icons.local_hospital),
+                    label: 'Hospitales',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.history_outlined),
+                    selectedIcon: Icon(Icons.history),
+                    label: 'Historial',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.person_outline),
+                    selectedIcon: Icon(Icons.person),
+                    label: 'Perfil',
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-      ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: screens,
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _onTabSelected,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.shield_outlined),
-            selectedIcon: Icon(Icons.shield),
-            label: 'Monitor',
+        if (hasActiveAlert)
+          const Positioned.fill(
+            child: SosCountdownScreen(),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.local_hospital_outlined),
-            selectedIcon: Icon(Icons.local_hospital),
-            label: 'Hospitales',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history),
-            label: 'Historial',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Perfil',
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
