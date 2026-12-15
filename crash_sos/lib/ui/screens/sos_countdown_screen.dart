@@ -1,6 +1,7 @@
 import 'package:crash_sos/controllers/monitor_controller.dart';
 import 'package:crash_sos/controllers/profile_controller.dart';
 import 'package:crash_sos/core/config/app_config.dart';
+import 'package:crash_sos/core/errors/app_failure.dart';
 import 'package:crash_sos/core/theme/app_theme.dart';
 import 'package:crash_sos/core/utils/geo_utils.dart';
 import 'package:crash_sos/ui/widgets/severity_badge.dart';
@@ -300,6 +301,48 @@ class SosCountdownScreen extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.amberAccent,
                             fontSize: 12,
+                          ),
+                        ),
+                      ],
+                      if (monitor.alertContextFailure
+                              is PermissionPermanentlyDeniedFailure ||
+                          monitor.alertContextFailure
+                              is LocationDisabledFailure) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.amberAccent,
+                              side: const BorderSide(color: Colors.amberAccent),
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                            ),
+                            onPressed: () {
+                              if (monitor.alertContextFailure
+                                  is LocationDisabledFailure) {
+                                monitor.openLocationSettings();
+                              } else {
+                                monitor.openAppSettings();
+                              }
+                            },
+                            icon: Icon(
+                              monitor.alertContextFailure
+                                      is LocationDisabledFailure
+                                  ? Icons.location_searching
+                                  : Icons.settings_outlined,
+                              size: 16,
+                            ),
+                            label: Text(
+                              monitor.alertContextFailure
+                                      is LocationDisabledFailure
+                                  ? 'Activar ubicación'
+                                  : 'Abrir ajustes',
+                              style: const TextStyle(fontSize: 12),
+                            ),
                           ),
                         ),
                       ],

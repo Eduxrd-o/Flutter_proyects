@@ -17,11 +17,15 @@ import 'package:crash_sos/services/nearby_health_api_service.dart';
 import 'package:crash_sos/services/secure_storage_service.dart';
 import 'package:crash_sos/services/sensor_service.dart';
 import 'package:crash_sos/services/sos_dispatch_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _StubSensorService implements SensorService {
   @override
   bool get gyroscopeAvailable => true;
+
+  @override
+  ValueListenable<bool>? get gyroscopeAvailability => null;
 
   @override
   Stream<SensorSample> watchSensors() => const Stream.empty();
@@ -35,6 +39,9 @@ class _StubLocationService implements LocationService {
         accuracyMeters: 12,
         timestamp: DateTime(2026, 12, 15, 10, 30),
       );
+
+  @override
+  Stream<LocationSnapshot> watchLocationStream() => const Stream.empty();
 
   @override
   Future<bool> openAppSettings() async => true;

@@ -4,6 +4,7 @@ import 'package:crash_sos/controllers/history_controller.dart';
 import 'package:crash_sos/controllers/monitor_controller.dart';
 import 'package:crash_sos/controllers/profile_controller.dart';
 import 'package:crash_sos/core/errors/app_failure.dart';
+import 'package:crash_sos/domain/crash_detection_engine.dart';
 import 'package:crash_sos/models/emergency_profile.dart';
 import 'package:crash_sos/models/health_facility.dart';
 import 'package:crash_sos/models/incident_record.dart';
@@ -17,6 +18,7 @@ import 'package:crash_sos/services/nearby_health_api_service.dart';
 import 'package:crash_sos/services/secure_storage_service.dart';
 import 'package:crash_sos/services/sensor_service.dart';
 import 'package:crash_sos/services/sos_dispatch_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _ImmediateSyncErrorStream extends Stream<SensorSample> {
@@ -41,21 +43,32 @@ class _ImmediateSyncErrorStream extends Stream<SensorSample> {
 }
 
 class _ConfigurableSensorService implements SensorService {
-  _ConfigurableSensorService({required this.streamFactory});
+  _ConfigurableSensorService({
+    required this.streamFactory,
+    ValueNotifier<bool>? gyroscopeNotifier,
+  }) : _gyroscopeNotifier = gyroscopeNotifier ?? ValueNotifier<bool>(true);
 
   final Stream<SensorSample> Function() streamFactory;
+  final ValueNotifier<bool> _gyroscopeNotifier;
 
   @override
-  bool get gyroscopeAvailable => true;
+  bool get gyroscopeAvailable => _gyroscopeNotifier.value;
+
+  @override
+  ValueListenable<bool> get gyroscopeAvailability => _gyroscopeNotifier;
 
   @override
   Stream<SensorSample> watchSensors() => streamFactory();
 }
 
 class _QueuedLocationService implements LocationService {
-  _QueuedLocationService(this._handlers);
+  _QueuedLocationService(
+    this._handlers, {
+    this.streamFactory,
+  });
 
   final List<Future<LocationSnapshot> Function()> _handlers;
+  final Stream<LocationSnapshot> Function()? streamFactory;
   int _index = 0;
 
   @override
@@ -65,6 +78,10 @@ class _QueuedLocationService implements LocationService {
         : _handlers.length - 1];
     return handler();
   }
+
+  @override
+  Stream<LocationSnapshot> watchLocationStream() =>
+      streamFactory?.call() ?? const Stream.empty();
 
   @override
   Future<bool> openAppSettings() async => true;
@@ -554,6 +571,223 @@ void main() {
         monitor.simulatePocketFalsePositive();
         await _flushMicrotasks();
         expect(throwingHistory.incidents, hasLength(1));
+      },
+    );
+
+    test(
+      'GPS precheck failure does not stop monitoring and reactive gyroscope fallback updates engine and feedback',
+      () async {
+        final profileController = ProfileController(
+          storage: _MemoryProfileStorage(_profileWithContact),
+        );
+        await profileController.load();
+        final historyController =
+            HistoryController(storage: _MemoryHistoryStorage());
+        await historyController.load();
+
+        final sensorController = StreamController<SensorSample>();
+        final gyroNotifier = ValueNotifier<bool>(true);
+        final engine = CrashDetectionEngine();
+        addTearDown(() async {
+          gyroNotifier.dispose();
+          if (!sensorController.isClosed) await sensorController.close();
+        });
+
+        final monitor = MonitorController(
+          sensorService: _ConfigurableSensorService(
+            streamFactory: () => sensorController.stream,
+            gyroscopeNotifier: gyroNotifier,
+          ),
+          locationService: _QueuedLocationService([
+            () async => throw const PermissionDeniedFailure(),
+          ]),
+          geocodingService: _StubGeocodingService(),
+          healthApiService: _StubHealthApiService(),
+          dispatchService: _ConfigurableDispatchService(),
+          alertFeedbackService: const NoOpAlertFeedbackService(),
+          profileController: profileController,
+          historyController: historyController,
+          engine: engine,
+        );
+        addTearDown(monitor.dispose);
+
+        monitor.startMonitoring();
+        await _flushMicrotasks();
+
+        // El escudo inercial sigue activo pese a falta de permiso GPS.
+        expect(monitor.isMonitoring, isTrue);
+        expect(monitor.locationPrecheckFailure, isA<PermissionDeniedFailure>());
+        expect(monitor.lastStatusFeedback, contains('Escudo inercial activo'));
+
+        // Caída en vivo del giroscopio actualiza motor y mensaje reactivamente.
+        gyroNotifier.value = false;
+        expect(engine.gyroscopeAvailable, isFalse);
+        expect(
+          monitor.lastStatusFeedback,
+          'Monitoreo activo en modo degradado (solo acelerómetro).',
+        );
+      },
+    );
+
+    test(
+      'live GPS speed stream feeds suddenSpeedDrop into engine and cancels on stopMonitoring',
+      () async {
+        final profileController = ProfileController(
+          storage: _MemoryProfileStorage(_profileWithContact),
+        );
+        await profileController.load();
+        final historyController =
+            HistoryController(storage: _MemoryHistoryStorage());
+        await historyController.load();
+
+        final sensorController = StreamController<SensorSample>();
+        bool locationStreamCancelled = false;
+        final locationController = StreamController<LocationSnapshot>(
+          onCancel: () {
+            locationStreamCancelled = true;
+          },
+        );
+        addTearDown(() async {
+          if (!sensorController.isClosed) await sensorController.close();
+          if (!locationController.isClosed) await locationController.close();
+        });
+
+        final monitor = MonitorController(
+          sensorService: _ConfigurableSensorService(
+            streamFactory: () => sensorController.stream,
+          ),
+          locationService: _QueuedLocationService(
+            [
+              () async => LocationSnapshot(
+                    latitude: 4.61,
+                    longitude: -74.08,
+                    speedMetersPerSecond: 10.0,
+                    timestamp: DateTime.now(),
+                  ),
+            ],
+            streamFactory: () => locationController.stream,
+          ),
+          geocodingService: _StubGeocodingService(),
+          healthApiService: _StubHealthApiService(),
+          dispatchService: _ConfigurableDispatchService(),
+          alertFeedbackService: const NoOpAlertFeedbackService(),
+          profileController: profileController,
+          historyController: historyController,
+        );
+        addTearDown(monitor.dispose);
+
+        monitor.startMonitoring();
+        await _flushMicrotasks();
+        expect(monitor.liveSpeedMetersPerSecond, closeTo(10.0, 0.01));
+
+        // Muestra previa al impacto sin speed explícito hereda 10 m/s del GPS en vivo.
+        final t0 = DateTime.now();
+        sensorController.add(
+          SensorSample(
+            ax: 0,
+            ay: 0,
+            az: 9.8,
+            gx: 0.1,
+            gy: 0.1,
+            gz: 0.0,
+            timestamp: t0,
+          ),
+        );
+        await _flushMicrotasks();
+
+        // Impacto fuerte + frenado brusco reportado por stream GPS.
+        locationController.add(
+          LocationSnapshot(
+            latitude: 4.6101,
+            longitude: -74.0801,
+            speedMetersPerSecond: 0.5,
+            timestamp: t0.add(const Duration(milliseconds: 120)),
+          ),
+        );
+        await _flushMicrotasks();
+        expect(monitor.liveSpeedMetersPerSecond, closeTo(0.5, 0.01));
+
+        sensorController.add(
+          SensorSample(
+            ax: 38.0,
+            ay: -28.0,
+            az: 24.0,
+            gx: 4.5,
+            gy: 3.8,
+            gz: -2.6,
+            timestamp: t0.add(const Duration(milliseconds: 150)),
+          ),
+        );
+        for (int i = 1; i <= 6; i++) {
+          sensorController.add(
+            SensorSample(
+              ax: 0.4,
+              ay: 9.7,
+              az: 0.3,
+              gx: 0.05,
+              gy: 0.08,
+              gz: 0.04,
+              timestamp: t0.add(Duration(milliseconds: 600 + i * 350)),
+            ),
+          );
+        }
+        await _flushMicrotasks();
+
+        expect(monitor.hasActiveAlert, isTrue);
+        expect(
+          monitor.activeAssessment?.scoreBreakdown?.speedDropPoints,
+          greaterThan(0),
+        );
+        expect(
+          monitor.activeAssessment?.reason,
+          contains('frenado súbito por GPS'),
+        );
+
+        await monitor.stopMonitoring();
+        expect(locationStreamCancelled, isTrue);
+        expect(monitor.liveSpeedMetersPerSecond, isNull);
+      },
+    );
+
+    test(
+      'alertContextFailure preserves location failure during SOS and clears on cancel',
+      () async {
+        final profileController = ProfileController(
+          storage: _MemoryProfileStorage(_profileWithContact),
+        );
+        await profileController.load();
+        final historyController =
+            HistoryController(storage: _MemoryHistoryStorage());
+        await historyController.load();
+
+        final monitor = MonitorController(
+          sensorService: _ConfigurableSensorService(
+            streamFactory: () => const Stream.empty(),
+          ),
+          locationService: _QueuedLocationService([
+            () async => throw const PermissionPermanentlyDeniedFailure(),
+          ]),
+          geocodingService: _StubGeocodingService(),
+          healthApiService: _StubHealthApiService(),
+          dispatchService: _ConfigurableDispatchService(),
+          alertFeedbackService: const NoOpAlertFeedbackService(),
+          profileController: profileController,
+          historyController: historyController,
+        );
+        addTearDown(monitor.dispose);
+
+        monitor.triggerManualSos();
+        await _flushMicrotasks();
+
+        expect(
+          monitor.alertContextFailure,
+          isA<PermissionPermanentlyDeniedFailure>(),
+        );
+        expect(await monitor.openAppSettings(), isTrue);
+        expect(await monitor.openLocationSettings(), isTrue);
+
+        await monitor.cancelActiveAlert();
+        expect(monitor.alertContextFailure, isNull);
       },
     );
   });

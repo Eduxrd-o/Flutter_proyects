@@ -37,7 +37,13 @@ class MonitorController extends ChangeNotifier {
   })  : _alertFeedbackService =
             alertFeedbackService ?? DeviceAlertFeedbackService(),
         _engine = engine ?? CrashDetectionEngine(),
-        _dispatchGuard = dispatchGuard ?? const EmergencyDispatchGuard();
+        _dispatchGuard = dispatchGuard ?? const EmergencyDispatchGuard() {
+    _sensorService.gyroscopeAvailability?.addListener(
+      _onGyroscopeAvailabilityChanged,
+    );
+  }
+
+  static const Duration _warmLocationMaxAge = Duration(minutes: 2);
 
   final SensorService _sensorService;
   final LocationService _locationService;
@@ -50,13 +56,19 @@ class MonitorController extends ChangeNotifier {
   final CrashDetectionEngine _engine;
   final EmergencyDispatchGuard _dispatchGuard;
 
+  int _monitorSessionId = 0;
   StreamSubscription<SensorSample>? _sensorSub;
+  StreamSubscription<LocationSnapshot>? _locationSpeedSub;
   Timer? _countdownTimer;
 
   bool _isMonitoring = false;
   bool _isTogglingMonitor = false;
   bool _sensorUnavailable = false;
   String? _sensorWarning;
+  AppFailure? _locationPrecheckFailure;
+  double? _liveSpeedMps;
+  LocationSnapshot? _lastWarmLocation;
+  DateTime? _lastWarmLocationAt;
   double _currentGForce = 1.0;
   double _peakSessionGForce = 1.0;
   double _currentAngularVelocity = 0.0;
@@ -76,6 +88,7 @@ class MonitorController extends ChangeNotifier {
   HealthFacility? _alertNearestHospital;
   bool _isEnrichingContext = false;
   String? _contextNotice;
+  AppFailure? _alertContextFailure;
   String? _dispatchStatusMessage;
   bool _hasDispatchError = false;
 
@@ -89,6 +102,8 @@ class MonitorController extends ChangeNotifier {
   bool get sensorUnavailable => _sensorUnavailable;
   bool get gyroscopeAvailable => _sensorService.gyroscopeAvailable;
   String? get sensorWarning => _sensorWarning;
+  AppFailure? get locationPrecheckFailure => _locationPrecheckFailure;
+  double? get liveSpeedMetersPerSecond => _liveSpeedMps;
   SensitivityProfile get sensitivityProfile => _engine.profile;
   bool get isVerifyingPostImpact =>
       _engine.phase == DetectionPhase.verifyingPostImpact;
@@ -106,11 +121,37 @@ class MonitorController extends ChangeNotifier {
   HealthFacility? get alertNearestHospital => _alertNearestHospital;
   bool get isEnrichingContext => _isEnrichingContext;
   String? get contextNotice => _contextNotice;
+  AppFailure? get alertContextFailure => _alertContextFailure;
   String? get dispatchStatusMessage => _dispatchStatusMessage;
   bool get hasDispatchError => _hasDispatchError;
 
   CrashAssessment? get pendingModerateWarning => _pendingModerateWarning;
   String? get lastStatusFeedback => _lastStatusFeedback;
+
+  Future<bool> openAppSettings() => _locationService.openAppSettings();
+  Future<bool> openLocationSettings() =>
+      _locationService.openLocationSettings();
+
+  LocationSnapshot? get _recentWarmLocation {
+    final warm = _lastWarmLocation;
+    final recordedAt = _lastWarmLocationAt;
+    if (warm == null || recordedAt == null) return null;
+    if (DateTime.now().difference(recordedAt).abs() >= _warmLocationMaxAge) {
+      return null;
+    }
+    return warm;
+  }
+
+  void _onGyroscopeAvailabilityChanged() {
+    if (_disposed) return;
+    final available = _sensorService.gyroscopeAvailable;
+    _engine.gyroscopeAvailable = available;
+    if (_isMonitoring && !available) {
+      _lastStatusFeedback =
+          'Monitoreo activo en modo degradado (solo acelerómetro).';
+    }
+    _safeNotify();
+  }
 
   String get currentSosMessage => SosMessageBuilder.build(
         profile: _profileController.profile,
@@ -128,19 +169,27 @@ class MonitorController extends ChangeNotifier {
 
   void startMonitoring() {
     if (_isMonitoring || _disposed) return;
+    _monitorSessionId++;
+    final monitorSessionId = _monitorSessionId;
     _sensorUnavailable = false;
     _sensorWarning = null;
+    _locationPrecheckFailure = null;
+    _liveSpeedMps = null;
     _peakSessionGForce = 1.0;
     _engine.reset();
     _engine.gyroscopeAvailable = _sensorService.gyroscopeAvailable;
     _isMonitoring = true;
-    _lastStatusFeedback = 'Monitoreo activo con acelerómetro y giroscopio.';
+    _lastStatusFeedback = _sensorService.gyroscopeAvailable
+        ? 'Monitoreo activo con acelerómetro y giroscopio.'
+        : 'Monitoreo activo en modo degradado (solo acelerómetro).';
 
     try {
       final sub = _sensorService.watchSensors().listen(
         _onSensorSample,
         onError: (Object err) {
+          _monitorSessionId++;
           _sensorSub = null;
+          _cancelLocationSpeedStream();
           _sensorUnavailable = true;
           _isMonitoring = false;
           _sensorWarning = err is AppFailure
@@ -151,7 +200,9 @@ class MonitorController extends ChangeNotifier {
         },
         onDone: () {
           if (!_isMonitoring) return;
+          _monitorSessionId++;
           _sensorSub = null;
+          _cancelLocationSpeedStream();
           _isMonitoring = false;
           _engine.reset();
           _sensorWarning =
@@ -161,13 +212,16 @@ class MonitorController extends ChangeNotifier {
         },
         cancelOnError: true,
       );
-      if (_isMonitoring && !_disposed) {
+      if (_isMonitoring && !_disposed && monitorSessionId == _monitorSessionId) {
         _sensorSub = sub;
+        unawaited(_precheckLocationAndSpeed(monitorSessionId));
       } else {
         unawaited(sub.cancel());
       }
     } catch (err) {
+      _monitorSessionId++;
       _sensorSub = null;
+      _cancelLocationSpeedStream();
       _sensorUnavailable = true;
       _isMonitoring = false;
       _sensorWarning = err is AppFailure
@@ -179,12 +233,114 @@ class MonitorController extends ChangeNotifier {
     _safeNotify();
   }
 
+  void _cancelLocationSpeedStream() {
+    final locSub = _locationSpeedSub;
+    _locationSpeedSub = null;
+    _liveSpeedMps = null;
+    if (locSub != null) {
+      unawaited(locSub.cancel());
+    }
+  }
+
+  Future<void> _precheckLocationAndSpeed(int monitorSessionId) async {
+    try {
+      final snapshot = await _locationService.getCurrentLocation();
+      if (_disposed ||
+          !_isMonitoring ||
+          monitorSessionId != _monitorSessionId) {
+        return;
+      }
+      _locationPrecheckFailure = null;
+      _recordWarmLocation(snapshot);
+      _startLocationSpeedStream(monitorSessionId);
+      _safeNotify();
+    } on AppFailure catch (e) {
+      if (_disposed ||
+          !_isMonitoring ||
+          monitorSessionId != _monitorSessionId) {
+        return;
+      }
+      // No detiene el escudo inercial; informa de forma no bloqueante.
+      _locationPrecheckFailure = e;
+      _lastStatusFeedback = 'Escudo inercial activo sin GPS: ${e.message}';
+      _safeNotify();
+    } catch (_) {
+      if (_disposed ||
+          !_isMonitoring ||
+          monitorSessionId != _monitorSessionId) {
+        return;
+      }
+      _locationPrecheckFailure = const LocationDisabledFailure(
+        'No se pudo inicializar el GPS; el escudo inercial sigue activo.',
+      );
+      _lastStatusFeedback =
+          'Escudo inercial activo (GPS no disponible temporalmente).';
+      _safeNotify();
+    }
+  }
+
+  void _recordWarmLocation(LocationSnapshot snapshot) {
+    _lastWarmLocation = snapshot;
+    _lastWarmLocationAt = DateTime.now();
+    final speed = snapshot.speedMetersPerSecond;
+    if (speed != null && speed.isFinite && speed >= 0) {
+      _liveSpeedMps = speed;
+    }
+  }
+
+  void _startLocationSpeedStream(int monitorSessionId) {
+    final prev = _locationSpeedSub;
+    _locationSpeedSub = null;
+    if (prev != null) {
+      unawaited(prev.cancel());
+    }
+
+    try {
+      final sub = _locationService.watchLocationStream().listen(
+        (snapshot) {
+          if (_disposed ||
+              !_isMonitoring ||
+              monitorSessionId != _monitorSessionId) {
+            return;
+          }
+          _locationPrecheckFailure = null;
+          _recordWarmLocation(snapshot);
+        },
+        onError: (_) {
+          _liveSpeedMps = null;
+        },
+        onDone: () {
+          if (monitorSessionId == _monitorSessionId) {
+            _locationSpeedSub = null;
+          }
+        },
+      );
+
+      if (_isMonitoring &&
+          !_disposed &&
+          monitorSessionId == _monitorSessionId) {
+        _locationSpeedSub = sub;
+      } else {
+        unawaited(sub.cancel());
+      }
+    } catch (_) {
+      // No interrumpe el escudo inercial si falla el flujo de velocidad GPS.
+    }
+  }
+
   Future<void> stopMonitoring() async {
+    _monitorSessionId++;
     final sub = _sensorSub;
     _sensorSub = null;
+    final locSub = _locationSpeedSub;
+    _locationSpeedSub = null;
+    _liveSpeedMps = null;
     _isMonitoring = false;
     _engine.reset();
-    await sub?.cancel();
+    await Future.wait([
+      if (sub != null) sub.cancel(),
+      if (locSub != null) locSub.cancel(),
+    ]);
     _lastStatusFeedback = 'Monitoreo pausado por el usuario.';
     _safeNotify();
   }
@@ -207,13 +363,35 @@ class MonitorController extends ChangeNotifier {
     if (!sample.gForce.isFinite || !sample.angularVelocity.isFinite) {
       return;
     }
-    _engine.gyroscopeAvailable = _sensorService.gyroscopeAvailable;
+    final gyroAvailable = _sensorService.gyroscopeAvailable;
+    if (_engine.gyroscopeAvailable != gyroAvailable) {
+      _engine.gyroscopeAvailable = gyroAvailable;
+      if (!gyroAvailable) {
+        _lastStatusFeedback =
+            'Monitoreo activo en modo degradado (solo acelerómetro).';
+      }
+    }
     _currentGForce = sample.gForce;
     _currentAngularVelocity = sample.angularVelocity;
     _peakSessionGForce = math.max(_peakSessionGForce, sample.gForce);
 
+    final effectiveSpeed = sample.speedMetersPerSecond ?? _liveSpeedMps;
+    final enrichedSample =
+        sample.speedMetersPerSecond == null && effectiveSpeed != null
+            ? SensorSample(
+                ax: sample.ax,
+                ay: sample.ay,
+                az: sample.az,
+                gx: sample.gx,
+                gy: sample.gy,
+                gz: sample.gz,
+                timestamp: sample.timestamp,
+                speedMetersPerSecond: effectiveSpeed,
+              )
+            : sample;
+
     if (!_hasActiveAlert) {
-      final assessment = _engine.processSample(sample);
+      final assessment = _engine.processSample(enrichedSample);
       if (assessment != null) {
         _handleAssessment(assessment);
         return;
@@ -410,6 +588,7 @@ class MonitorController extends ChangeNotifier {
     _alertNearestHospital = null;
     _isEnrichingContext = false;
     _contextNotice = null;
+    _alertContextFailure = null;
     _dispatchStatusMessage = null;
     _hasDispatchError = false;
     _safeNotify();
@@ -450,12 +629,18 @@ class MonitorController extends ChangeNotifier {
   Future<void> _enrichAlertContext() async {
     final sessionId = _alertSessionId;
     _isEnrichingContext = true;
+    _alertContextFailure = null;
+    final warm = _recentWarmLocation;
+    if (warm != null && _alertLocation == null) {
+      _alertLocation = warm.copyWith(isCached: true);
+    }
     _contextNotice = 'Obteniendo ubicación GPS y centro médico más cercano...';
     _safeNotify();
 
     try {
       final location = await _locationService.getCurrentLocation();
       if (_disposed || !_hasActiveAlert || sessionId != _alertSessionId) return;
+      _alertContextFailure = null;
       _alertLocation = location;
       _contextNotice = location.isCached
           ? 'Usando última ubicación GPS conocida. Consultando dirección...'
@@ -501,6 +686,7 @@ class MonitorController extends ChangeNotifier {
       await _syncDispatchedIncidentContext(sessionId);
     } on AppFailure catch (e) {
       if (_disposed || !_hasActiveAlert || sessionId != _alertSessionId) return;
+      _alertContextFailure = e;
       _contextNotice =
           '${e.message} Aun así puedes enviar la alerta SOS de inmediato.';
     } catch (_) {
@@ -660,6 +846,7 @@ class MonitorController extends ChangeNotifier {
     _alertLocation = null;
     _alertNearestHospital = null;
     _contextNotice = null;
+    _alertContextFailure = null;
     _dispatchStatusMessage = null;
     _hasDispatchError = false;
     _isEnrichingContext = false;
@@ -690,6 +877,7 @@ class MonitorController extends ChangeNotifier {
     _alertLocation = null;
     _alertNearestHospital = null;
     _contextNotice = null;
+    _alertContextFailure = null;
     _dispatchStatusMessage = null;
     _hasDispatchError = false;
     _isEnrichingContext = false;
@@ -1021,14 +1209,24 @@ class MonitorController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _monitorSessionId++;
     _alertSessionId++;
     _countdownTimer?.cancel();
     _stopAlertFeedback();
+    _sensorService.gyroscopeAvailability?.removeListener(
+      _onGyroscopeAvailabilityChanged,
+    );
     final sub = _sensorSub;
     _sensorSub = null;
+    final locSub = _locationSpeedSub;
+    _locationSpeedSub = null;
+    _liveSpeedMps = null;
     _isMonitoring = false;
     if (sub != null) {
       unawaited(sub.cancel());
+    }
+    if (locSub != null) {
+      unawaited(locSub.cancel());
     }
     super.dispose();
   }

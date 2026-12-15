@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 
 abstract class LocationService {
   Future<LocationSnapshot> getCurrentLocation();
+  Stream<LocationSnapshot> watchLocationStream();
   Future<bool> openAppSettings();
   Future<bool> openLocationSettings();
 }
@@ -14,17 +15,36 @@ abstract class LocationService {
 class GeolocatorLocationService implements LocationService {
   @override
   Future<LocationSnapshot> getCurrentLocation() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    final bool serviceEnabled;
+    try {
+      serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    } catch (_) {
+      throw const LocationDisabledFailure();
+    }
     if (!serviceEnabled) {
       throw const LocationDisabledFailure();
     }
 
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
+    LocationPermission permission;
+    try {
+      permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
-        throw const PermissionDeniedFailure();
+        permission = await Geolocator.requestPermission();
       }
+    } on PermissionRequestInProgressException {
+      throw const PermissionDeniedFailure(
+        'Ya existe una solicitud de permiso de ubicación en curso. Complétala e intenta nuevamente.',
+      );
+    } on PermissionDefinitionsNotFoundException {
+      throw const PermissionPermanentlyDeniedFailure(
+        'Los permisos de ubicación no están declarados correctamente en el sistema.',
+      );
+    } catch (_) {
+      throw const PermissionDeniedFailure();
+    }
+
+    if (permission == LocationPermission.denied) {
+      throw const PermissionDeniedFailure();
     }
 
     if (permission == LocationPermission.deniedForever) {
@@ -38,13 +58,7 @@ class GeolocatorLocationService implements LocationService {
           timeLimit: AppConfig.locationTimeout,
         ),
       );
-      return LocationSnapshot(
-        latitude: position.latitude,
-        longitude: position.longitude,
-        accuracyMeters: position.accuracy,
-        speedMetersPerSecond: position.speed >= 0 ? position.speed : null,
-        timestamp: position.timestamp,
-      );
+      return _positionToSnapshot(position);
     } on TimeoutException {
       return _fallbackToLastKnown();
     } catch (_) {
@@ -52,26 +66,78 @@ class GeolocatorLocationService implements LocationService {
     }
   }
 
-  Future<LocationSnapshot> _fallbackToLastKnown() async {
-    final lastKnown = await Geolocator.getLastKnownPosition();
-    if (lastKnown != null) {
-      return LocationSnapshot(
-        latitude: lastKnown.latitude,
-        longitude: lastKnown.longitude,
-        accuracyMeters: lastKnown.accuracy,
-        speedMetersPerSecond: lastKnown.speed >= 0 ? lastKnown.speed : null,
-        timestamp: lastKnown.timestamp,
-        isCached: true,
+  @override
+  Stream<LocationSnapshot> watchLocationStream() async* {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return;
+
+      final permission = await Geolocator.checkPermission();
+      final hasPermission = permission == LocationPermission.whileInUse ||
+          permission == LocationPermission.always;
+      if (!hasPermission) return;
+
+      final stream = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          distanceFilter: 8,
+        ),
       );
+      await for (final position in stream) {
+        yield _positionToSnapshot(position);
+      }
+    } catch (_) {
+      // Si el stream de ubicación falla o se revoca el permiso en vivo,
+      // finaliza sin interrumpir el monitoreo inercial.
+    }
+  }
+
+  Future<LocationSnapshot> _fallbackToLastKnown() async {
+    try {
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) {
+        return _positionToSnapshot(lastKnown, isCached: true);
+      }
+    } catch (_) {
+      // Si falla la consulta de última posición conocida, se reporta fallo de red/señal.
     }
     throw const NetworkFailure(
       'No se pudo fijar la señal GPS a tiempo. Intenta en un lugar más despejado.',
     );
   }
 
-  @override
-  Future<bool> openAppSettings() => Geolocator.openAppSettings();
+  LocationSnapshot _positionToSnapshot(
+    Position position, {
+    bool isCached = false,
+  }) {
+    return LocationSnapshot(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      accuracyMeters: position.accuracy,
+      speedMetersPerSecond:
+          position.speed.isFinite && position.speed >= 0
+              ? position.speed
+              : null,
+      timestamp: position.timestamp,
+      isCached: isCached,
+    );
+  }
 
   @override
-  Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
+  Future<bool> openAppSettings() async {
+    try {
+      return await Geolocator.openAppSettings();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> openLocationSettings() async {
+    try {
+      return await Geolocator.openLocationSettings();
+    } catch (_) {
+      return false;
+    }
+  }
 }
