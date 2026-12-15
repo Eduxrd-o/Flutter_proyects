@@ -191,8 +191,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
 
-    // Debe abrir la pantalla de cuenta regresiva SOS y activar alarma/pantalla encendida.
+    // Debe abrir la pantalla de cuenta regresiva SOS en modo simulacro seguro
+    // y activar alarma/pantalla encendida.
     expect(find.text('ALERTA CRASH SOS'), findsOneWidget);
+    expect(find.text('MODO SIMULACRO SEGURO'), findsOneWidget);
     expect(find.text('ESTOY BIEN — CANCELAR ALERTA'), findsOneWidget);
     expect(feedbackSpy.pulseCount, greaterThanOrEqualTo(1));
     expect(feedbackSpy.keepScreenOnCalls, contains(true));

@@ -6,6 +6,7 @@ import 'package:crash_sos/controllers/profile_controller.dart';
 import 'package:crash_sos/core/config/app_config.dart';
 import 'package:crash_sos/core/errors/app_failure.dart';
 import 'package:crash_sos/domain/crash_detection_engine.dart';
+import 'package:crash_sos/domain/emergency_dispatch_guard.dart';
 import 'package:crash_sos/domain/sos_message_builder.dart';
 import 'package:crash_sos/models/crash_assessment.dart';
 import 'package:crash_sos/models/health_facility.dart';
@@ -32,9 +33,11 @@ class MonitorController extends ChangeNotifier {
     required this._historyController,
     AlertFeedbackService? alertFeedbackService,
     CrashDetectionEngine? engine,
+    EmergencyDispatchGuard? dispatchGuard,
   })  : _alertFeedbackService =
             alertFeedbackService ?? DeviceAlertFeedbackService(),
-        _engine = engine ?? CrashDetectionEngine();
+        _engine = engine ?? CrashDetectionEngine(),
+        _dispatchGuard = dispatchGuard ?? const EmergencyDispatchGuard();
 
   final SensorService _sensorService;
   final LocationService _locationService;
@@ -45,6 +48,7 @@ class MonitorController extends ChangeNotifier {
   final ProfileController _profileController;
   final HistoryController _historyController;
   final CrashDetectionEngine _engine;
+  final EmergencyDispatchGuard _dispatchGuard;
 
   StreamSubscription<SensorSample>? _sensorSub;
   Timer? _countdownTimer;
@@ -68,6 +72,8 @@ class MonitorController extends ChangeNotifier {
   HealthFacility? _alertNearestHospital;
   bool _isEnrichingContext = false;
   String? _contextNotice;
+  String? _dispatchStatusMessage;
+  bool _hasDispatchError = false;
 
   // Estado de advertencias moderadas o falsos positivos filtrados.
   CrashAssessment? _pendingModerateWarning;
@@ -96,6 +102,8 @@ class MonitorController extends ChangeNotifier {
   HealthFacility? get alertNearestHospital => _alertNearestHospital;
   bool get isEnrichingContext => _isEnrichingContext;
   String? get contextNotice => _contextNotice;
+  String? get dispatchStatusMessage => _dispatchStatusMessage;
+  bool get hasDispatchError => _hasDispatchError;
 
   CrashAssessment? get pendingModerateWarning => _pendingModerateWarning;
   String? get lastStatusFeedback => _lastStatusFeedback;
@@ -234,6 +242,7 @@ class MonitorController extends ChangeNotifier {
       isFalsePositiveFiltered: false,
       reason: 'Alerta SOS activada manualmente por el usuario.',
       timestamp: DateTime.now(),
+      source: DetectionSource.manual,
     );
     _startAlertFlow(assessment: manualAssessment);
   }
@@ -349,6 +358,8 @@ class MonitorController extends ChangeNotifier {
     _alertLocation = null;
     _alertNearestHospital = null;
     _contextNotice = null;
+    _dispatchStatusMessage = null;
+    _hasDispatchError = false;
     _safeNotify();
 
     unawaited(_alertFeedbackService.setKeepScreenOn(true));
@@ -444,19 +455,119 @@ class MonitorController extends ChangeNotifier {
     }
   }
 
+  DetectionSource get _activeDetectionSource =>
+      _activeAssessment?.source ?? DetectionSource.manual;
+
+  void _setDispatchStatus({
+    required String message,
+    required bool isError,
+    bool updateContextNotice = false,
+  }) {
+    _dispatchStatusMessage = message;
+    _hasDispatchError = isError;
+    _lastStatusFeedback = message;
+    if (updateContextNotice) {
+      _contextNotice = message;
+    }
+    _safeNotify();
+  }
+
   Future<void> _onCountdownExpired() async {
     await _logDispatchedOnce();
     final primary = _profileController.profile.primaryContact;
+    final source = _activeDetectionSource;
+
     if (primary != null) {
+      final decision = _dispatchGuard.evaluate(
+        targetPhone: primary.phone,
+        source: source,
+        channel: EmergencyDispatchGuard.channelSms,
+      );
+      if (decision.isDryRun) {
+        _setDispatchStatus(
+          message: decision.message,
+          isError: false,
+          updateContextNotice: true,
+        );
+        return;
+      }
+      if (!decision.allowExternalDispatch) {
+        _setDispatchStatus(
+          message: decision.message,
+          isError: true,
+          updateContextNotice: true,
+        );
+        return;
+      }
+
       try {
         await _dispatchService.sendSms(
           phoneNumber: primary.phone,
           message: currentSosMessage,
         );
+        _setDispatchStatus(
+          message: 'SMS preparado para ${primary.name}.',
+          isError: false,
+        );
+      } on AppFailure catch (e) {
+        _setDispatchStatus(
+          message: e.message,
+          isError: true,
+          updateContextNotice: true,
+        );
       } catch (_) {
-        // Si falla el lanzamiento automático (p. ej. sin app SMS), quedan
-        // visibles los botones de SMS, WhatsApp y Llamada en pantalla.
+        _setDispatchStatus(
+          message:
+              'No se pudo abrir la app de SMS automáticamente. Usa los botones manuales.',
+          isError: true,
+          updateContextNotice: true,
+        );
       }
+      return;
+    }
+
+    // Sin contacto configurado: alinea con la UI abriendo marcador asistido (ACTION_DIAL).
+    final decision = _dispatchGuard.evaluate(
+      targetPhone: AppConfig.defaultEmergencyNumber,
+      source: source,
+      channel: EmergencyDispatchGuard.channelCall,
+    );
+    if (decision.isDryRun) {
+      _setDispatchStatus(
+        message: decision.message,
+        isError: false,
+        updateContextNotice: true,
+      );
+      return;
+    }
+    if (!decision.allowExternalDispatch) {
+      _setDispatchStatus(
+        message: decision.message,
+        isError: true,
+        updateContextNotice: true,
+      );
+      return;
+    }
+
+    try {
+      await _dispatchService.placeCall(AppConfig.defaultEmergencyNumber);
+      _setDispatchStatus(
+        message: decision.message,
+        isError: false,
+      );
+    } on AppFailure catch (e) {
+      _setDispatchStatus(
+        message: e.message,
+        isError: true,
+        updateContextNotice: true,
+      );
+    } catch (_) {
+      _setDispatchStatus(
+        message:
+            'No se pudo abrir el marcador de emergencias (${AppConfig.defaultEmergencyNumber}).',
+        isError: true,
+        updateContextNotice: true,
+      );
     }
   }
 
@@ -467,6 +578,8 @@ class MonitorController extends ChangeNotifier {
     _hasActiveAlert = false;
     _alertCountdownExpired = false;
     _activeAssessment = null;
+    _dispatchStatusMessage = null;
+    _hasDispatchError = false;
     _lastStatusFeedback = 'Alerta SOS cancelada: confirmaste que estás bien.';
     _safeNotify();
 
@@ -486,13 +599,43 @@ class MonitorController extends ChangeNotifier {
     _hasActiveAlert = false;
     _alertCountdownExpired = false;
     _activeAssessment = null;
+    _dispatchStatusMessage = null;
+    _hasDispatchError = false;
     _safeNotify();
   }
 
   Future<String?> dispatchSmsNow({String? customPhone}) async {
-    final phone = customPhone ??
-        _profileController.profile.primaryContact?.phone ??
-        AppConfig.defaultEmergencyNumber;
+    final primary = _profileController.profile.primaryContact;
+    final phone =
+        customPhone ?? primary?.phone ?? AppConfig.defaultEmergencyNumber;
+    final decision = _dispatchGuard.evaluate(
+      targetPhone: phone,
+      source: _activeDetectionSource,
+      channel: EmergencyDispatchGuard.channelSms,
+    );
+
+    if (decision.isDryRun) {
+      _countdownTimer?.cancel();
+      _stopAlertFeedback();
+      _alertCountdownExpired = true;
+      await _logDispatchedOnce();
+      _setDispatchStatus(
+        message: decision.message,
+        isError: false,
+        updateContextNotice: true,
+      );
+      return null;
+    }
+
+    if (!decision.allowExternalDispatch) {
+      _setDispatchStatus(
+        message: decision.message,
+        isError: true,
+        updateContextNotice: true,
+      );
+      return decision.message;
+    }
+
     _countdownTimer?.cancel();
     _stopAlertFeedback();
     _alertCountdownExpired = true;
@@ -503,17 +646,73 @@ class MonitorController extends ChangeNotifier {
         phoneNumber: phone,
         message: currentSosMessage,
       );
+      final targetLabel = customPhone == null && primary != null
+          ? primary.name
+          : 'el contacto configurado';
+      _setDispatchStatus(
+        message: 'SMS preparado para $targetLabel.',
+        isError: false,
+      );
       return null;
     } on AppFailure catch (e) {
+      _setDispatchStatus(
+        message: e.message,
+        isError: true,
+        updateContextNotice: true,
+      );
       return e.message;
+    } catch (_) {
+      const msg = 'No se pudo abrir la aplicación de mensajes SMS.';
+      _setDispatchStatus(
+        message: msg,
+        isError: true,
+        updateContextNotice: true,
+      );
+      return msg;
     }
   }
 
   Future<String?> dispatchWhatsAppNow({String? customPhone}) async {
-    final phone = customPhone ?? _profileController.profile.primaryContact?.phone;
-    if (phone == null || phone.trim().isEmpty) {
-      return 'Configura al menos un contacto de emergencia en Perfil para enviar por WhatsApp.';
+    final primary = _profileController.profile.primaryContact;
+    final phone = customPhone ?? primary?.phone;
+    final source = _activeDetectionSource;
+
+    if (source != DetectionSource.simulated &&
+        (phone == null || phone.trim().isEmpty)) {
+      const msg =
+          'Configura al menos un contacto de emergencia en Perfil para enviar por WhatsApp.';
+      _setDispatchStatus(message: msg, isError: true);
+      return msg;
     }
+
+    final decision = _dispatchGuard.evaluate(
+      targetPhone: phone ?? '',
+      source: source,
+      channel: EmergencyDispatchGuard.channelWhatsApp,
+    );
+
+    if (decision.isDryRun) {
+      _countdownTimer?.cancel();
+      _stopAlertFeedback();
+      _alertCountdownExpired = true;
+      await _logDispatchedOnce();
+      _setDispatchStatus(
+        message: decision.message,
+        isError: false,
+        updateContextNotice: true,
+      );
+      return null;
+    }
+
+    if (!decision.allowExternalDispatch) {
+      _setDispatchStatus(
+        message: decision.message,
+        isError: true,
+        updateContextNotice: true,
+      );
+      return decision.message;
+    }
+
     _countdownTimer?.cancel();
     _stopAlertFeedback();
     _alertCountdownExpired = true;
@@ -521,19 +720,67 @@ class MonitorController extends ChangeNotifier {
     _safeNotify();
     try {
       await _dispatchService.sendWhatsApp(
-        phoneNumber: phone,
+        phoneNumber: phone!,
         message: currentSosMessage,
+      );
+      final targetLabel = customPhone == null && primary != null
+          ? primary.name
+          : 'el contacto configurado';
+      _setDispatchStatus(
+        message: 'Mensaje de WhatsApp preparado para $targetLabel.',
+        isError: false,
       );
       return null;
     } on AppFailure catch (e) {
+      _setDispatchStatus(
+        message: e.message,
+        isError: true,
+        updateContextNotice: true,
+      );
       return e.message;
+    } catch (_) {
+      const msg = 'No se pudo abrir WhatsApp en este dispositivo.';
+      _setDispatchStatus(
+        message: msg,
+        isError: true,
+        updateContextNotice: true,
+      );
+      return msg;
     }
   }
 
   Future<String?> dispatchCallNow({String? customPhone}) async {
-    final phone = customPhone ??
-        _profileController.profile.primaryContact?.phone ??
-        AppConfig.defaultEmergencyNumber;
+    final primary = _profileController.profile.primaryContact;
+    final phone =
+        customPhone ?? primary?.phone ?? AppConfig.defaultEmergencyNumber;
+    final decision = _dispatchGuard.evaluate(
+      targetPhone: phone,
+      source: _activeDetectionSource,
+      channel: EmergencyDispatchGuard.channelCall,
+    );
+
+    if (decision.isDryRun) {
+      _countdownTimer?.cancel();
+      _stopAlertFeedback();
+      _alertCountdownExpired = true;
+      await _logDispatchedOnce();
+      _setDispatchStatus(
+        message: decision.message,
+        isError: false,
+        updateContextNotice: true,
+      );
+      return null;
+    }
+
+    if (!decision.allowExternalDispatch) {
+      _setDispatchStatus(
+        message: decision.message,
+        isError: true,
+        updateContextNotice: true,
+      );
+      return decision.message;
+    }
+
     _countdownTimer?.cancel();
     _stopAlertFeedback();
     _alertCountdownExpired = true;
@@ -541,9 +788,28 @@ class MonitorController extends ChangeNotifier {
     _safeNotify();
     try {
       await _dispatchService.placeCall(phone);
+      final statusMsg = decision.isEmergencyNumber
+          ? decision.message
+          : (customPhone == null && primary != null
+              ? 'Marcador abierto para llamar a ${primary.name}.'
+              : 'Marcador telefónico abierto.');
+      _setDispatchStatus(message: statusMsg, isError: false);
       return null;
     } on AppFailure catch (e) {
+      _setDispatchStatus(
+        message: e.message,
+        isError: true,
+        updateContextNotice: true,
+      );
       return e.message;
+    } catch (_) {
+      const msg = 'No se pudo abrir el marcador telefónico.';
+      _setDispatchStatus(
+        message: msg,
+        isError: true,
+        updateContextNotice: true,
+      );
+      return msg;
     }
   }
 

@@ -15,6 +15,16 @@ enum CrashSeverity {
   }
 }
 
+enum DetectionSource {
+  automatic('Detección automática'),
+  manual('Activación manual'),
+  simulated('Simulacro de laboratorio');
+
+  const DetectionSource(this.label);
+
+  final String label;
+}
+
 /// Resultado generado por la regla de negocio `CrashDetectionEngine`.
 class CrashAssessment {
   const CrashAssessment({
@@ -26,8 +36,13 @@ class CrashAssessment {
     required this.isFalsePositiveFiltered,
     required this.reason,
     required this.timestamp,
-    this.isSimulated = false,
-  });
+    bool isSimulated = false,
+    DetectionSource? source,
+  })  : source = source ??
+            (isSimulated
+                ? DetectionSource.simulated
+                : DetectionSource.automatic),
+        isSimulated = isSimulated || source == DetectionSource.simulated;
 
   final int severityScore; // 0..100
   final CrashSeverity severity;
@@ -38,6 +53,7 @@ class CrashAssessment {
   final String reason;
   final DateTime timestamp;
   final bool isSimulated;
+  final DetectionSource source;
 
   bool get triggersSosCountdown =>
       !isFalsePositiveFiltered && severity == CrashSeverity.critical;

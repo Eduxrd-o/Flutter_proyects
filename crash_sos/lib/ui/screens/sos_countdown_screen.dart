@@ -1,5 +1,6 @@
 import 'package:crash_sos/controllers/monitor_controller.dart';
 import 'package:crash_sos/controllers/profile_controller.dart';
+import 'package:crash_sos/core/config/app_config.dart';
 import 'package:crash_sos/core/theme/app_theme.dart';
 import 'package:crash_sos/core/utils/geo_utils.dart';
 import 'package:crash_sos/ui/widgets/severity_badge.dart';
@@ -15,7 +16,9 @@ class SosCountdownScreen extends StatelessWidget {
     final profile = context.watch<ProfileController>().profile;
     final theme = Theme.of(context);
     final assessment = monitor.activeAssessment;
+    final isSimulated = assessment?.isSimulated ?? false;
     final expired = monitor.alertCountdownExpired;
+    final dispatchMessage = monitor.dispatchStatusMessage;
     final double progress = monitor.totalCountdownSeconds > 0
         ? monitor.remainingSeconds / monitor.totalCountdownSeconds
         : 0.0;
@@ -26,7 +29,7 @@ class SosCountdownScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF1C0C0C),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -59,21 +62,70 @@ class SosCountdownScreen extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                if (isSimulated) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.amberAccent),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.shield_outlined,
+                          color: Colors.amberAccent,
+                          size: 18,
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'MODO SIMULACRO SEGURO',
+                                style: TextStyle(
+                                  color: Colors.amberAccent,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Prueba de laboratorio: no se llamará al 911 ni se enviarán mensajes reales.',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
                 // Contador circular
                 Center(
                   child: SizedBox(
-                    width: 170,
-                    height: 170,
+                    width: 146,
+                    height: 146,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
                         SizedBox(
-                          width: 170,
-                          height: 170,
+                          width: 146,
+                          height: 146,
                           child: CircularProgressIndicator(
                             value: expired ? 1.0 : progress,
-                            strokeWidth: 12,
+                            strokeWidth: 10,
                             color: expired
                                 ? Colors.orangeAccent
                                 : AppTheme.emergencyRed,
@@ -87,12 +139,22 @@ class SosCountdownScreen extends StatelessWidget {
                               expired ? 'SOS' : '${monitor.remainingSeconds}s',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 48,
+                                fontSize: 42,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                             Text(
-                              expired ? 'LISTO PARA ENVÍO' : 'ENVÍO AUTOMÁTICO',
+                              expired
+                                  ? (isSimulated
+                                      ? 'SIMULACRO SEGURO'
+                                      : monitor.hasDispatchError
+                                          ? 'REVISAR DESPACHO'
+                                          : dispatchMessage != null
+                                              ? 'DESPACHO PROCESADO'
+                                              : 'LISTO PARA ENVÍO')
+                                  : (isSimulated
+                                      ? 'SIMULACRO ACTIVO'
+                                      : 'ENVÍO AUTOMÁTICO'),
                               style: const TextStyle(
                                 color: Colors.white70,
                                 fontSize: 11,
@@ -105,17 +167,68 @@ class SosCountdownScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 12),
                 if (assessment != null)
                   Text(
                     assessment.reason,
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.white70, fontSize: 13),
                   ),
-                const SizedBox(height: 16),
+                if (dispatchMessage != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: (monitor.hasDispatchError
+                              ? Colors.redAccent
+                              : isSimulated
+                                  ? Colors.amberAccent
+                                  : AppTheme.safeGreen)
+                          .withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: monitor.hasDispatchError
+                            ? Colors.redAccent
+                            : isSimulated
+                                ? Colors.amberAccent
+                                : AppTheme.safeGreen,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          monitor.hasDispatchError
+                              ? Icons.error_outline
+                              : isSimulated
+                                  ? Icons.verified_user_outlined
+                                  : Icons.check_circle_outline,
+                          color: monitor.hasDispatchError
+                              ? Colors.redAccent
+                              : isSimulated
+                                  ? Colors.amberAccent
+                                  : Colors.lightGreenAccent,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            dispatchMessage,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
                 // Contexto de ubicación y hospital cercano
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(14),
@@ -179,7 +292,8 @@ class SosCountdownScreen extends StatelessWidget {
                           ),
                         ),
                       ],
-                      if (monitor.contextNotice != null) ...[
+                      if (monitor.contextNotice != null &&
+                          monitor.contextNotice != dispatchMessage) ...[
                         const SizedBox(height: 6),
                         Text(
                           monitor.contextNotice!,
@@ -193,7 +307,9 @@ class SosCountdownScreen extends StatelessWidget {
                       Text(
                         profile.primaryContact != null
                             ? 'Contacto principal: ${profile.primaryContact!.name} (${profile.primaryContact!.relationship})'
-                            : 'Sin contacto configurado: se marcará 911 por defecto.',
+                            : isSimulated
+                                ? 'Sin contacto configurado: al expirar se completará un simulacro seguro sin marcar al ${AppConfig.defaultEmergencyNumber}.'
+                                : 'Sin contacto configurado: al expirar se abrirá el marcador asistido (${AppConfig.defaultEmergencyNumber}).',
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 12,
@@ -202,13 +318,13 @@ class SosCountdownScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
                 // Botón gigante de cancelación para evitar falsos positivos
                 if (!expired)
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: AppTheme.safeGreen,
-                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     onPressed: () async {
                       await monitor.cancelActiveAlert();
@@ -298,8 +414,12 @@ class SosCountdownScreen extends StatelessWidget {
                   icon: const Icon(Icons.call),
                   label: Text(
                     profile.primaryContact != null
-                        ? 'Llamar a ${profile.primaryContact!.name}'
-                        : 'Llamar a Emergencias (911)',
+                        ? (isSimulated
+                            ? 'Simular llamada a ${profile.primaryContact!.name}'
+                            : 'Llamar a ${profile.primaryContact!.name}')
+                        : (isSimulated
+                            ? 'Simular llamada a Emergencias (${AppConfig.defaultEmergencyNumber})'
+                            : 'Abrir marcador de Emergencias (${AppConfig.defaultEmergencyNumber})'),
                   ),
                 ),
               ],

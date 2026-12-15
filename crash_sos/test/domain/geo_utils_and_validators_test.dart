@@ -102,5 +102,50 @@ void main() {
       expect(msg, contains('Ana Gómez'));
       expect(msg, contains('4.61000, -74.08000'));
     });
+
+    test('formats manual SOS without false G-force telemetry and includes timestamp/accuracy/cache', () {
+      final msg = SosMessageBuilder.build(
+        profile: const EmergencyProfile(fullName: 'Luis Pérez'),
+        assessment: CrashAssessment(
+          severityScore: 100,
+          severity: CrashSeverity.critical,
+          peakGForce: 1.0,
+          peakAngularVelocity: 0.0,
+          postImpactStillness: false,
+          isFalsePositiveFiltered: false,
+          reason: 'Alerta SOS activada manualmente por el usuario.',
+          timestamp: DateTime(2026, 12, 15, 14, 5),
+          source: DetectionSource.manual,
+        ),
+        location: LocationSnapshot(
+          latitude: 4.61,
+          longitude: -74.08,
+          accuracyMeters: 18.4,
+          isCached: true,
+          timestamp: DateTime(2026, 12, 15, 14, 4),
+        ),
+      );
+
+      expect(msg, contains('Evento: Alerta SOS activada manualmente.'));
+      expect(msg, isNot(contains('CRÍTICO')));
+      expect(msg, contains('Fecha/Hora: 2026-12-15 14:05'));
+      expect(msg, contains('±18 m'));
+      expect(msg, contains('(última ubicación en caché)'));
+      expect(msg, contains('google.com/maps'));
+    });
+
+    test('omits broken Maps link when coordinates are invalid', () {
+      final msg = SosMessageBuilder.build(
+        profile: const EmergencyProfile(fullName: 'Ana Gómez'),
+        location: LocationSnapshot(
+          latitude: double.nan,
+          longitude: -74.08,
+          timestamp: DateTime(2026, 12, 15),
+        ),
+      );
+
+      expect(msg, contains('Ubicación GPS: No disponible'));
+      expect(msg, isNot(contains('google.com/maps')));
+    });
   });
 }
