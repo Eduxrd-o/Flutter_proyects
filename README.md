@@ -10,6 +10,7 @@ Cada carpeta corresponde a un proyecto independiente con su propio `README.md` d
 
 | #   | Proyecto                                         | Descripción                                                                          | Novedad                                                |
 | --- | ------------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| 6   | [`Crash SOS`](./crash_sos/)                      | Base inicial de aplicativo móvil multi-sensor para detección de impactos y SOS.      | Flutter, Sensores, SOS (propuesta base)                |
 | 5   | [`GraviPulse `](./gravipulse/)   | Videojuego móvil multi-sensor de física 2D con 6 etapas y modo Rotación Infinita.    | sensors_plus, CustomPainter, Física 2D, SharedPrefs    |
 | 4   | [`Namer App`](./namer_app/)                      | Generador de combinaciones de palabras en español con lista de favoritos adaptable.  | Provider, ChangeNotifier, NavigationRail               |
 | 3   | [`Rolodex`](./rolodex/)                          | Agenda de contactos estilo iOS con grupos, índice alfabético y vista responsiva.     | Cupertino UI, LayoutBuilder, Slivers                   |
@@ -28,10 +29,13 @@ flutter pub get
 flutter run
 ```
 
+> **Nota (monorepo):** Si ya clonaste el repositorio general de la materia (`Apps_GR1`), esta colección se encuentra en `src/Semana_11/Clase_20/FT_projects`: ejecuta `cd src/Semana_11/Clase_20/FT_projects/<carpeta_del_proyecto>`, luego `flutter pub get` y `flutter run`.
+
 ---
 
-## Autor
+## Autores
 
 Desarrollado por:
 
 - **Eduardo Ganchala** ([@Eduxrd-o](https://github.com/Eduxrd-o)) · EPN · Periodo 2026B
+- **Josué Ortiz** ([@NW08](https://github.com/NW08)) · Colaborador en `crash_sos` · EPN · Periodo 2026B
