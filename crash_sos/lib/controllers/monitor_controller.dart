@@ -13,13 +13,13 @@ import 'package:crash_sos/models/incident_record.dart';
 import 'package:crash_sos/models/location_snapshot.dart';
 import 'package:crash_sos/models/sensitivity_profile.dart';
 import 'package:crash_sos/models/sensor_sample.dart';
+import 'package:crash_sos/services/alert_feedback_service.dart';
 import 'package:crash_sos/services/geocoding_api_service.dart';
 import 'package:crash_sos/services/location_service.dart';
 import 'package:crash_sos/services/nearby_health_api_service.dart';
 import 'package:crash_sos/services/sensor_service.dart';
 import 'package:crash_sos/services/sos_dispatch_service.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
 class MonitorController extends ChangeNotifier {
   MonitorController({
@@ -30,14 +30,18 @@ class MonitorController extends ChangeNotifier {
     required this._dispatchService,
     required this._profileController,
     required this._historyController,
+    AlertFeedbackService? alertFeedbackService,
     CrashDetectionEngine? engine,
-  }) : _engine = engine ?? CrashDetectionEngine();
+  })  : _alertFeedbackService =
+            alertFeedbackService ?? DeviceAlertFeedbackService(),
+        _engine = engine ?? CrashDetectionEngine();
 
   final SensorService _sensorService;
   final LocationService _locationService;
   final GeocodingApiService _geocodingService;
   final NearbyHealthApiService _healthApiService;
   final SosDispatchService _dispatchService;
+  final AlertFeedbackService _alertFeedbackService;
   final ProfileController _profileController;
   final HistoryController _historyController;
   final CrashDetectionEngine _engine;
@@ -347,6 +351,7 @@ class MonitorController extends ChangeNotifier {
     _contextNotice = null;
     _safeNotify();
 
+    unawaited(_alertFeedbackService.setKeepScreenOn(true));
     _triggerAlertFeedback();
     _enrichAlertContext();
 
@@ -363,6 +368,7 @@ class MonitorController extends ChangeNotifier {
         _remainingSeconds = 0;
         _alertCountdownExpired = true;
         timer.cancel();
+        _stopAlertFeedback();
         _safeNotify();
         _onCountdownExpired();
       }
@@ -370,8 +376,12 @@ class MonitorController extends ChangeNotifier {
   }
 
   void _triggerAlertFeedback() {
-    HapticFeedback.heavyImpact();
-    SystemSound.play(SystemSoundType.alert);
+    unawaited(_alertFeedbackService.triggerCountdownPulse());
+  }
+
+  void _stopAlertFeedback() {
+    unawaited(_alertFeedbackService.stopAlertFeedback());
+    unawaited(_alertFeedbackService.setKeepScreenOn(false));
   }
 
   Future<void> _enrichAlertContext() async {
@@ -452,6 +462,7 @@ class MonitorController extends ChangeNotifier {
 
   Future<void> cancelActiveAlert() async {
     _countdownTimer?.cancel();
+    _stopAlertFeedback();
     final assessment = _activeAssessment;
     _hasActiveAlert = false;
     _alertCountdownExpired = false;
@@ -471,6 +482,7 @@ class MonitorController extends ChangeNotifier {
 
   void closeDispatchedAlert() {
     _countdownTimer?.cancel();
+    _stopAlertFeedback();
     _hasActiveAlert = false;
     _alertCountdownExpired = false;
     _activeAssessment = null;
@@ -482,6 +494,7 @@ class MonitorController extends ChangeNotifier {
         _profileController.profile.primaryContact?.phone ??
         AppConfig.defaultEmergencyNumber;
     _countdownTimer?.cancel();
+    _stopAlertFeedback();
     _alertCountdownExpired = true;
     await _logDispatchedOnce();
     _safeNotify();
@@ -502,6 +515,7 @@ class MonitorController extends ChangeNotifier {
       return 'Configura al menos un contacto de emergencia en Perfil para enviar por WhatsApp.';
     }
     _countdownTimer?.cancel();
+    _stopAlertFeedback();
     _alertCountdownExpired = true;
     await _logDispatchedOnce();
     _safeNotify();
@@ -521,6 +535,7 @@ class MonitorController extends ChangeNotifier {
         _profileController.profile.primaryContact?.phone ??
         AppConfig.defaultEmergencyNumber;
     _countdownTimer?.cancel();
+    _stopAlertFeedback();
     _alertCountdownExpired = true;
     await _logDispatchedOnce();
     _safeNotify();
@@ -572,6 +587,7 @@ class MonitorController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _countdownTimer?.cancel();
+    _stopAlertFeedback();
     _sensorSub?.cancel();
     super.dispose();
   }

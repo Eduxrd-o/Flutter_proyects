@@ -7,6 +7,7 @@ import 'package:crash_sos/models/health_facility.dart';
 import 'package:crash_sos/models/incident_record.dart';
 import 'package:crash_sos/models/location_snapshot.dart';
 import 'package:crash_sos/models/sensor_sample.dart';
+import 'package:crash_sos/services/alert_feedback_service.dart';
 import 'package:crash_sos/services/geocoding_api_service.dart';
 import 'package:crash_sos/services/history_storage_service.dart';
 import 'package:crash_sos/services/location_service.dart';
@@ -128,8 +129,32 @@ class _FakeDispatchService implements SosDispatchService {
   }) async {}
 }
 
+class _SpyAlertFeedbackService implements AlertFeedbackService {
+  int pulseCount = 0;
+  int stopCount = 0;
+  final List<bool> keepScreenOnCalls = [];
+
+  @override
+  Future<void> triggerCountdownPulse() async {
+    pulseCount++;
+  }
+
+  @override
+  Future<void> stopAlertFeedback() async {
+    stopCount++;
+  }
+
+  @override
+  Future<void> setKeepScreenOn(bool enabled) async {
+    keepScreenOnCalls.add(enabled);
+  }
+}
+
 void main() {
-  Widget buildTestApp({AppFailure? locationFailure}) {
+  Widget buildTestApp({
+    AppFailure? locationFailure,
+    AlertFeedbackService? alertFeedbackService,
+  }) {
     return CrashSosApp(
       sensorService: _FakeSensorService(),
       locationService: _FakeLocationService(failureToThrow: locationFailure),
@@ -138,11 +163,14 @@ void main() {
       secureStorageService: _InMemorySecureStorage(),
       historyStorageService: _InMemoryHistoryStorage(),
       dispatchService: _FakeDispatchService(),
+      alertFeedbackService:
+          alertFeedbackService ?? const NoOpAlertFeedbackService(),
     );
   }
 
   testWidgets('simulating critical impact opens SOS countdown and cancelling logs incident', (tester) async {
-    await tester.pumpWidget(buildTestApp());
+    final feedbackSpy = _SpyAlertFeedbackService();
+    await tester.pumpWidget(buildTestApp(alertFeedbackService: feedbackSpy));
     await tester.pumpAndSettle();
 
     // Desplaza la vista principal para dejar visible el panel de simulador.
@@ -163,13 +191,17 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
 
-    // Debe abrir la pantalla de cuenta regresiva SOS.
+    // Debe abrir la pantalla de cuenta regresiva SOS y activar alarma/pantalla encendida.
     expect(find.text('ALERTA CRASH SOS'), findsOneWidget);
     expect(find.text('ESTOY BIEN — CANCELAR ALERTA'), findsOneWidget);
+    expect(feedbackSpy.pulseCount, greaterThanOrEqualTo(1));
+    expect(feedbackSpy.keepScreenOnCalls, contains(true));
 
     // Cancela la alerta.
     await tester.tap(find.text('ESTOY BIEN — CANCELAR ALERTA'));
     await tester.pumpAndSettle();
+    expect(feedbackSpy.stopCount, greaterThanOrEqualTo(1));
+    expect(feedbackSpy.keepScreenOnCalls.last, isFalse);
 
     // Navega a Historial y verifica que se registró como cancelada.
     await tester.tap(find.text('Historial'));

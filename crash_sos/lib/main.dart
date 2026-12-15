@@ -4,6 +4,7 @@ import 'package:crash_sos/controllers/nearby_health_controller.dart';
 import 'package:crash_sos/controllers/profile_controller.dart';
 import 'package:crash_sos/core/config/app_config.dart';
 import 'package:crash_sos/core/theme/app_theme.dart';
+import 'package:crash_sos/services/alert_feedback_service.dart';
 import 'package:crash_sos/services/geocoding_api_service.dart';
 import 'package:crash_sos/services/history_storage_service.dart';
 import 'package:crash_sos/services/location_service.dart';
@@ -30,6 +31,7 @@ class CrashSosApp extends StatelessWidget {
     SecureStorageService? secureStorageService,
     HistoryStorageService? historyStorageService,
     SosDispatchService? dispatchService,
+    AlertFeedbackService? alertFeedbackService,
   })  : _sensorService = sensorService ?? DeviceSensorService(),
         _locationService = locationService ?? GeolocatorLocationService(),
         _geocodingService = geocodingService ?? NominatimGeocodingService(),
@@ -40,7 +42,9 @@ class CrashSosApp extends StatelessWidget {
         _historyStorageService =
             historyStorageService ?? SharedPrefsHistoryStorage(),
         _dispatchService =
-            dispatchService ?? UrlLauncherSosDispatchService();
+            dispatchService ?? UrlLauncherSosDispatchService(),
+        _alertFeedbackService =
+            alertFeedbackService ?? DeviceAlertFeedbackService();
 
   final SensorService _sensorService;
   final LocationService _locationService;
@@ -49,6 +53,7 @@ class CrashSosApp extends StatelessWidget {
   final SecureStorageService _secureStorageService;
   final HistoryStorageService _historyStorageService;
   final SosDispatchService _dispatchService;
+  final AlertFeedbackService _alertFeedbackService;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +83,7 @@ class CrashSosApp extends StatelessWidget {
             geocodingService: _geocodingService,
             healthApiService: _healthApiService,
             dispatchService: _dispatchService,
+            alertFeedbackService: _alertFeedbackService,
             profileController: ctx.read<ProfileController>(),
             historyController: ctx.read<HistoryController>(),
           ),
