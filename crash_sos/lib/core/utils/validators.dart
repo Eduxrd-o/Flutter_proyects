@@ -2,7 +2,13 @@
 class Validators {
   const Validators._();
 
-  static final RegExp _phoneRegex = RegExp(r'^\+?[0-9\s\-\(\)]{7,18}$');
+  static final RegExp _phoneAllowedCharsRegex =
+      RegExp(r'^\+?[0-9 \-\.\(\)]+$');
+
+  static const int maxPhoneFormattedLength = 32;
+  static const int maxRelationshipLength = 40;
+  static const int maxAllergiesLength = 140;
+  static const int maxMedicalNotesLength = 180;
 
   static const List<String> validBloodTypes = [
     'No especificado',
@@ -16,8 +22,20 @@ class Validators {
     'AB-',
   ];
 
+  /// Elimina saltos de línea y colapsa espacios repetidos en una sola línea.
+  static String sanitizeSingleLine(String value) {
+    return value
+        .replaceAll(RegExp(r'[\r\n]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
   static String? validateName(String? value, {String field = 'El nombre'}) {
-    final cleaned = value?.trim() ?? '';
+    final raw = value ?? '';
+    if (raw.contains('\n') || raw.contains('\r')) {
+      return '$field debe escribirse en una sola línea.';
+    }
+    final cleaned = raw.trim();
     if (cleaned.isEmpty) {
       return '$field es obligatorio.';
     }
@@ -35,14 +53,65 @@ class Validators {
     if (cleaned.isEmpty) {
       return 'El número de teléfono es obligatorio.';
     }
-    if (!_phoneRegex.hasMatch(cleaned)) {
+    if (cleaned.length > maxPhoneFormattedLength) {
+      return 'El teléfono no puede superar $maxPhoneFormattedLength caracteres.';
+    }
+    if (!_phoneAllowedCharsRegex.hasMatch(cleaned) ||
+        !_hasBalancedParentheses(cleaned)) {
       return 'Ingresa un teléfono válido (7 a 15 dígitos, opcional prefijo +).';
     }
     final digitsOnly = normalizePhone(cleaned).replaceAll('+', '');
     if (digitsOnly.length < 7 || digitsOnly.length > 15) {
-      return 'El teléfono debe contener entre 7 y 15 dígitos.';
+      return 'Ingresa un teléfono válido (7 a 15 dígitos, opcional prefijo +).';
     }
     return null;
+  }
+
+  static String? validateBloodType(String? value) {
+    final cleaned = value?.trim() ?? '';
+    if (!validBloodTypes.contains(cleaned)) {
+      return 'Selecciona un tipo de sangre válido.';
+    }
+    return null;
+  }
+
+  static String? validateRelationship(String? value) {
+    final raw = value ?? '';
+    if (raw.contains('\n') || raw.contains('\r')) {
+      return 'El parentesco debe escribirse en una sola línea.';
+    }
+    final cleaned = raw.trim();
+    if (cleaned.length > maxRelationshipLength) {
+      return 'El parentesco no puede superar $maxRelationshipLength caracteres.';
+    }
+    return null;
+  }
+
+  static String? validateOptionalMedicalText(
+    String? value, {
+    required int maxLength,
+    required String fieldLabel,
+  }) {
+    final cleaned = value?.trim() ?? '';
+    if (cleaned.length > maxLength) {
+      return '$fieldLabel no puede superar $maxLength caracteres.';
+    }
+    return null;
+  }
+
+  static bool _hasBalancedParentheses(String value) {
+    var depth = 0;
+    for (var i = 0; i < value.length; i++) {
+      final unit = value.codeUnitAt(i);
+      if (unit == 0x28) {
+        depth++;
+        if (depth > 1) return false;
+      } else if (unit == 0x29) {
+        depth--;
+        if (depth < 0) return false;
+      }
+    }
+    return depth == 0;
   }
 
   static String normalizePhone(String raw) {

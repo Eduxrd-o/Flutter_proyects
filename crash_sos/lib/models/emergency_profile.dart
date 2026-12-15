@@ -1,3 +1,4 @@
+import 'package:crash_sos/core/utils/validators.dart';
 import 'package:crash_sos/models/sensitivity_profile.dart';
 
 class EmergencyContact {
@@ -20,7 +21,8 @@ class EmergencyContact {
         'phone': phone,
       };
 
-  factory EmergencyContact.fromJson(Map<String, dynamic> json) {
+  factory EmergencyContact.fromJson(Map<Object?, Object?> rawJson) {
+    final json = Map<String, dynamic>.from(rawJson);
     return EmergencyContact(
       id: (json['id'] as String?) ?? '',
       name: (json['name'] as String?) ?? '',
@@ -68,7 +70,9 @@ class EmergencyProfile {
       allergies: allergies ?? this.allergies,
       medicalNotes: medicalNotes ?? this.medicalNotes,
       countdownSeconds: countdownSeconds ?? this.countdownSeconds,
-      contacts: contacts ?? this.contacts,
+      contacts: contacts != null
+          ? List<EmergencyContact>.unmodifiable(contacts)
+          : this.contacts,
       preferredSensitivity: preferredSensitivity ?? this.preferredSensitivity,
     );
   }
@@ -83,12 +87,13 @@ class EmergencyProfile {
         'preferredSensitivity': preferredSensitivity.id,
       };
 
-  factory EmergencyProfile.fromJson(Map<String, dynamic> json) {
+  factory EmergencyProfile.fromJson(Map<Object?, Object?> rawJson) {
+    final json = Map<String, dynamic>.from(rawJson);
     final rawContacts = json['contacts'];
     final parsedContacts = <EmergencyContact>[];
     if (rawContacts is List) {
       for (final item in rawContacts) {
-        if (item is Map<String, dynamic>) {
+        if (item is Map) {
           parsedContacts.add(EmergencyContact.fromJson(item));
         }
       }
@@ -101,13 +106,17 @@ class EmergencyProfile {
             (p) => p.id == rawSensitivity,
             orElse: () => SensitivityProfile.car,
           );
+    final rawBloodType = (json['bloodType'] as String?)?.trim() ?? '';
+    final bloodType = Validators.validBloodTypes.contains(rawBloodType)
+        ? rawBloodType
+        : 'No especificado';
     return EmergencyProfile(
       fullName: (json['fullName'] as String?) ?? '',
-      bloodType: (json['bloodType'] as String?) ?? 'No especificado',
+      bloodType: bloodType,
       allergies: (json['allergies'] as String?) ?? '',
       medicalNotes: (json['medicalNotes'] as String?) ?? '',
       countdownSeconds: rawCountdown.clamp(10, 30),
-      contacts: parsedContacts,
+      contacts: List<EmergencyContact>.unmodifiable(parsedContacts),
       preferredSensitivity: sensitivity,
     );
   }

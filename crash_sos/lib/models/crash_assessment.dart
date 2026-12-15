@@ -23,6 +23,14 @@ enum DetectionSource {
   const DetectionSource(this.label);
 
   final String label;
+
+  static DetectionSource? tryFromName(String? name) {
+    if (name == null) return null;
+    for (final value in DetectionSource.values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
 }
 
 /// Desglose explicable de los factores que componen el puntaje de severidad.

@@ -1220,6 +1220,7 @@ class MonitorController extends ChangeNotifier {
       address: location?.address,
       nearestHospitalName: nearestHospital?.name,
       isSimulated: assessment.isSimulated,
+      source: assessment.source,
     );
   }
 

@@ -1,3 +1,4 @@
+import 'package:crash_sos/core/utils/geo_utils.dart';
 import 'package:crash_sos/models/crash_assessment.dart';
 
 enum IncidentOutcome {
@@ -32,8 +33,13 @@ class IncidentRecord {
     this.longitude,
     this.address,
     this.nearestHospitalName,
-    this.isSimulated = false,
-  });
+    bool isSimulated = false,
+    DetectionSource? source,
+  })  : source = source ??
+            (isSimulated
+                ? DetectionSource.simulated
+                : DetectionSource.automatic),
+        isSimulated = isSimulated || source == DetectionSource.simulated;
 
   final String id;
   final DateTime timestamp;
@@ -48,8 +54,12 @@ class IncidentRecord {
   final String? address;
   final String? nearestHospitalName;
   final bool isSimulated;
+  final DetectionSource source;
 
-  bool get hasLocation => latitude != null && longitude != null;
+  bool get hasLocation =>
+      latitude != null &&
+      longitude != null &&
+      GeoUtils.isValidCoordinate(latitude!, longitude!);
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -65,15 +75,20 @@ class IncidentRecord {
         'address': address,
         'nearestHospitalName': nearestHospitalName,
         'isSimulated': isSimulated,
+        'source': source.name,
       };
 
-  factory IncidentRecord.fromJson(Map<String, dynamic> json) {
+  factory IncidentRecord.fromJson(Map<Object?, Object?> rawJson) {
+    final json = Map<String, dynamic>.from(rawJson);
+    final rawScore = (json['severityScore'] as num?)?.toInt() ?? 0;
+    final isSimulated = (json['isSimulated'] as bool?) ?? false;
+    final parsedSource = DetectionSource.tryFromName(json['source'] as String?);
     return IncidentRecord(
       id: (json['id'] as String?) ?? '',
       timestamp: DateTime.tryParse((json['timestamp'] as String?) ?? '') ??
           DateTime.now(),
       severity: CrashSeverity.fromName(json['severity'] as String?),
-      severityScore: (json['severityScore'] as num?)?.toInt() ?? 0,
+      severityScore: rawScore.clamp(0, 100),
       peakGForce: (json['peakGForce'] as num?)?.toDouble() ?? 0.0,
       peakAngularVelocity:
           (json['peakAngularVelocity'] as num?)?.toDouble() ?? 0.0,
@@ -83,7 +98,8 @@ class IncidentRecord {
       longitude: (json['longitude'] as num?)?.toDouble(),
       address: json['address'] as String?,
       nearestHospitalName: json['nearestHospitalName'] as String?,
-      isSimulated: (json['isSimulated'] as bool?) ?? false,
+      isSimulated: isSimulated,
+      source: parsedSource,
     );
   }
 }

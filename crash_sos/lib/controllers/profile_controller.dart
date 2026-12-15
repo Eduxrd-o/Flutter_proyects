@@ -59,24 +59,37 @@ class ProfileController extends ChangeNotifier {
     required String medicalNotes,
     required int countdownSeconds,
   }) async {
-    final nameError = Validators.validateName(fullName, field: 'Tu nombre');
-    if (nameError != null) {
-      _error = ValidationFailure(nameError);
+    final validationError =
+        Validators.validateName(fullName, field: 'Tu nombre') ??
+            Validators.validateBloodType(bloodType) ??
+            Validators.validateOptionalMedicalText(
+              allergies,
+              maxLength: Validators.maxAllergiesLength,
+              fieldLabel: 'Las alergias',
+            ) ??
+            Validators.validateOptionalMedicalText(
+              medicalNotes,
+              maxLength: Validators.maxMedicalNotesLength,
+              fieldLabel: 'Las notas médicas',
+            );
+    if (validationError != null) {
+      _error = ValidationFailure(validationError);
       _safeNotify();
       return false;
     }
 
-    final trimmedName = fullName.trim();
-    final trimmedAllergies = allergies.trim();
-    final trimmedNotes = medicalNotes.trim();
+    final sanitizedName = Validators.sanitizeSingleLine(fullName);
+    final sanitizedBloodType = bloodType.trim();
+    final sanitizedAllergies = Validators.sanitizeSingleLine(allergies);
+    final sanitizedNotes = Validators.sanitizeSingleLine(medicalNotes);
     final clampedCountdown = countdownSeconds.clamp(10, 30);
 
     return _persist(
       (current) => current.copyWith(
-        fullName: trimmedName,
-        bloodType: bloodType,
-        allergies: trimmedAllergies,
-        medicalNotes: trimmedNotes,
+        fullName: sanitizedName,
+        bloodType: sanitizedBloodType,
+        allergies: sanitizedAllergies,
+        medicalNotes: sanitizedNotes,
         countdownSeconds: clampedCountdown,
       ),
     );
@@ -93,8 +106,12 @@ class ProfileController extends ChangeNotifier {
     required String relationship,
     required String phone,
   }) async {
-    final nameError = Validators.validateName(name, field: 'El nombre del contacto');
+    final nameError =
+        Validators.validateName(name, field: 'El nombre del contacto');
     if (nameError != null) return nameError;
+
+    final relationshipError = Validators.validateRelationship(relationship);
+    if (relationshipError != null) return relationshipError;
 
     final phoneError = Validators.validatePhone(phone);
     if (phoneError != null) return phoneError;
@@ -111,11 +128,13 @@ class ProfileController extends ChangeNotifier {
       return 'Puedes registrar hasta 5 contactos de emergencia.';
     }
 
+    final sanitizedRelationship = Validators.sanitizeSingleLine(relationship);
     final contact = EmergencyContact(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
-      name: name.trim(),
-      relationship:
-          relationship.trim().isEmpty ? 'Familiar / Emergencia' : relationship.trim(),
+      name: Validators.sanitizeSingleLine(name),
+      relationship: sanitizedRelationship.isEmpty
+          ? 'Familiar / Emergencia'
+          : sanitizedRelationship,
       phone: normalizedPhone,
     );
 

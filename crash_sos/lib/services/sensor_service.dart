@@ -59,12 +59,12 @@ class DeviceSensorService implements SensorService {
       isCleaningUp = true;
       watchdog?.cancel();
       watchdog = null;
-      final aSub = accelSub;
-      final gSub = gyroSub;
+      final aFuture = accelSub?.cancel();
+      final gFuture = gyroSub?.cancel();
       accelSub = null;
       gyroSub = null;
-      await aSub?.cancel();
-      await gSub?.cancel();
+      if (aFuture != null) await aFuture;
+      if (gFuture != null) await gFuture;
       if (closeController && !controller.isClosed) {
         await controller.close();
       }
