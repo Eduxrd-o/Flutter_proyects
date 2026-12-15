@@ -54,6 +54,7 @@ class MonitorController extends ChangeNotifier {
   Timer? _countdownTimer;
 
   bool _isMonitoring = false;
+  bool _isTogglingMonitor = false;
   bool _sensorUnavailable = false;
   String? _sensorWarning;
   double _currentGForce = 1.0;
@@ -62,9 +63,12 @@ class MonitorController extends ChangeNotifier {
   DateTime _lastUiSampleUpdate = DateTime.fromMillisecondsSinceEpoch(0);
 
   // Estado de alerta activa (cuenta regresiva / despacho SOS).
+  int _alertSessionId = 0;
+  int _incidentIdSequence = 0;
   bool _hasActiveAlert = false;
   bool _alertCountdownExpired = false;
   bool _alertLoggedAsDispatched = false;
+  String? _dispatchedIncidentId;
   int _remainingSeconds = 15;
   int _totalCountdownSeconds = 15;
   CrashAssessment? _activeAssessment;
@@ -123,43 +127,78 @@ class MonitorController extends ChangeNotifier {
   }
 
   void startMonitoring() {
-    if (_isMonitoring) return;
+    if (_isMonitoring || _disposed) return;
     _sensorUnavailable = false;
     _sensorWarning = null;
     _peakSessionGForce = 1.0;
     _engine.reset();
-
-    _sensorSub = _sensorService.watchSensors().listen(
-      _onSensorSample,
-      onError: (Object err) {
-        _sensorUnavailable = true;
-        _isMonitoring = false;
-        _sensorWarning = err is AppFailure
-            ? err.message
-            : const SensorUnavailableFailure().message;
-        _safeNotify();
-      },
-    );
-
     _isMonitoring = true;
     _lastStatusFeedback = 'Monitoreo activo con acelerómetro y giroscopio.';
+
+    try {
+      final sub = _sensorService.watchSensors().listen(
+        _onSensorSample,
+        onError: (Object err) {
+          _sensorSub = null;
+          _sensorUnavailable = true;
+          _isMonitoring = false;
+          _sensorWarning = err is AppFailure
+              ? err.message
+              : const SensorUnavailableFailure().message;
+          _lastStatusFeedback = _sensorWarning;
+          _safeNotify();
+        },
+        onDone: () {
+          if (!_isMonitoring) return;
+          _sensorSub = null;
+          _isMonitoring = false;
+          _engine.reset();
+          _sensorWarning =
+              'El flujo de sensores se detuvo inesperadamente. Reactiva el monitoreo para continuar.';
+          _lastStatusFeedback = _sensorWarning;
+          _safeNotify();
+        },
+        cancelOnError: true,
+      );
+      if (_isMonitoring && !_disposed) {
+        _sensorSub = sub;
+      } else {
+        unawaited(sub.cancel());
+      }
+    } catch (err) {
+      _sensorSub = null;
+      _sensorUnavailable = true;
+      _isMonitoring = false;
+      _sensorWarning = err is AppFailure
+          ? err.message
+          : const SensorUnavailableFailure().message;
+      _lastStatusFeedback = _sensorWarning;
+    }
+
     _safeNotify();
   }
 
   Future<void> stopMonitoring() async {
-    await _sensorSub?.cancel();
+    final sub = _sensorSub;
     _sensorSub = null;
     _isMonitoring = false;
     _engine.reset();
+    await sub?.cancel();
     _lastStatusFeedback = 'Monitoreo pausado por el usuario.';
     _safeNotify();
   }
 
-  void toggleMonitoring() {
-    if (_isMonitoring) {
-      stopMonitoring();
-    } else {
-      startMonitoring();
+  Future<void> toggleMonitoring() async {
+    if (_isTogglingMonitor || _disposed) return;
+    _isTogglingMonitor = true;
+    try {
+      if (_isMonitoring) {
+        await stopMonitoring();
+      } else {
+        startMonitoring();
+      }
+    } finally {
+      _isTogglingMonitor = false;
     }
   }
 
@@ -187,10 +226,12 @@ class MonitorController extends ChangeNotifier {
   void _handleAssessment(CrashAssessment assessment) {
     if (assessment.isFalsePositiveFiltered) {
       _lastStatusFeedback = assessment.reason;
-      _historyController.recordIncident(
-        _buildIncidentRecord(
-          assessment: assessment,
-          outcome: IncidentOutcome.falsePositiveFiltered,
+      unawaited(
+        _recordIncidentSafely(
+          _buildIncidentRecord(
+            assessment: assessment,
+            outcome: IncidentOutcome.falsePositiveFiltered,
+          ),
         ),
       );
       _safeNotify();
@@ -205,10 +246,12 @@ class MonitorController extends ChangeNotifier {
     if (assessment.severity == CrashSeverity.moderate) {
       _pendingModerateWarning = assessment;
       _lastStatusFeedback = assessment.reason;
-      _historyController.recordIncident(
-        _buildIncidentRecord(
-          assessment: assessment,
-          outcome: IncidentOutcome.warningLogged,
+      unawaited(
+        _recordIncidentSafely(
+          _buildIncidentRecord(
+            assessment: assessment,
+            outcome: IncidentOutcome.warningLogged,
+          ),
         ),
       );
       _safeNotify();
@@ -348,15 +391,19 @@ class MonitorController extends ChangeNotifier {
   void _startAlertFlow({CrashAssessment? assessment}) {
     _countdownTimer?.cancel();
     final configuredSeconds = _profileController.profile.countdownSeconds;
+    _alertSessionId++;
+    final sessionId = _alertSessionId;
 
     _hasActiveAlert = true;
     _alertCountdownExpired = false;
     _alertLoggedAsDispatched = false;
+    _dispatchedIncidentId = null;
     _activeAssessment = assessment;
     _totalCountdownSeconds = configuredSeconds;
     _remainingSeconds = configuredSeconds;
     _alertLocation = null;
     _alertNearestHospital = null;
+    _isEnrichingContext = false;
     _contextNotice = null;
     _dispatchStatusMessage = null;
     _hasDispatchError = false;
@@ -364,10 +411,10 @@ class MonitorController extends ChangeNotifier {
 
     unawaited(_alertFeedbackService.setKeepScreenOn(true));
     _triggerAlertFeedback();
-    _enrichAlertContext();
+    unawaited(_enrichAlertContext());
 
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_disposed || !_hasActiveAlert) {
+      if (_disposed || !_hasActiveAlert || sessionId != _alertSessionId) {
         timer.cancel();
         return;
       }
@@ -381,7 +428,7 @@ class MonitorController extends ChangeNotifier {
         timer.cancel();
         _stopAlertFeedback();
         _safeNotify();
-        _onCountdownExpired();
+        unawaited(_onCountdownExpired(sessionId));
       }
     });
   }
@@ -396,18 +443,21 @@ class MonitorController extends ChangeNotifier {
   }
 
   Future<void> _enrichAlertContext() async {
+    final sessionId = _alertSessionId;
     _isEnrichingContext = true;
     _contextNotice = 'Obteniendo ubicación GPS y centro médico más cercano...';
     _safeNotify();
 
     try {
       final location = await _locationService.getCurrentLocation();
-      if (_disposed || !_hasActiveAlert) return;
+      if (_disposed || !_hasActiveAlert || sessionId != _alertSessionId) return;
       _alertLocation = location;
       _contextNotice = location.isCached
           ? 'Usando última ubicación GPS conocida. Consultando dirección...'
           : 'GPS fijado. Consultando dirección y hospital más cercano...';
       _safeNotify();
+      await _syncDispatchedIncidentContext(sessionId);
+      if (_disposed || !_hasActiveAlert || sessionId != _alertSessionId) return;
 
       final results = await Future.wait([
         _geocodingService
@@ -426,7 +476,7 @@ class MonitorController extends ChangeNotifier {
             .catchError((_) => const <HealthFacility>[]),
       ]);
 
-      if (_disposed || !_hasActiveAlert) return;
+      if (_disposed || !_hasActiveAlert || sessionId != _alertSessionId) return;
       final address = results[0] as String?;
       final facilities = results[1] as List<HealthFacility>;
 
@@ -443,15 +493,20 @@ class MonitorController extends ChangeNotifier {
       } else {
         _contextNotice = null;
       }
+      await _syncDispatchedIncidentContext(sessionId);
     } on AppFailure catch (e) {
+      if (_disposed || !_hasActiveAlert || sessionId != _alertSessionId) return;
       _contextNotice =
           '${e.message} Aun así puedes enviar la alerta SOS de inmediato.';
     } catch (_) {
+      if (_disposed || !_hasActiveAlert || sessionId != _alertSessionId) return;
       _contextNotice =
           'No se pudo resolver la ubicación; el SOS puede enviarse manualmente.';
     } finally {
-      _isEnrichingContext = false;
-      _safeNotify();
+      if (!_disposed && _hasActiveAlert && sessionId == _alertSessionId) {
+        _isEnrichingContext = false;
+        _safeNotify();
+      }
     }
   }
 
@@ -472,8 +527,8 @@ class MonitorController extends ChangeNotifier {
     _safeNotify();
   }
 
-  Future<void> _onCountdownExpired() async {
-    await _logDispatchedOnce();
+  Future<void> _onCountdownExpired(int sessionId) async {
+    if (_disposed || !_hasActiveAlert || sessionId != _alertSessionId) return;
     final primary = _profileController.profile.primaryContact;
     final source = _activeDetectionSource;
 
@@ -484,6 +539,8 @@ class MonitorController extends ChangeNotifier {
         channel: EmergencyDispatchGuard.channelSms,
       );
       if (decision.isDryRun) {
+        await _logDispatchedOnce(sessionId: sessionId);
+        if (_disposed || sessionId != _alertSessionId) return;
         _setDispatchStatus(
           message: decision.message,
           isError: false,
@@ -505,17 +562,22 @@ class MonitorController extends ChangeNotifier {
           phoneNumber: primary.phone,
           message: currentSosMessage,
         );
+        if (_disposed || sessionId != _alertSessionId) return;
+        await _logDispatchedOnce(sessionId: sessionId);
+        if (_disposed || sessionId != _alertSessionId) return;
         _setDispatchStatus(
           message: 'SMS preparado para ${primary.name}.',
           isError: false,
         );
       } on AppFailure catch (e) {
+        if (_disposed || sessionId != _alertSessionId) return;
         _setDispatchStatus(
           message: e.message,
           isError: true,
           updateContextNotice: true,
         );
       } catch (_) {
+        if (_disposed || sessionId != _alertSessionId) return;
         _setDispatchStatus(
           message:
               'No se pudo abrir la app de SMS automáticamente. Usa los botones manuales.',
@@ -533,6 +595,8 @@ class MonitorController extends ChangeNotifier {
       channel: EmergencyDispatchGuard.channelCall,
     );
     if (decision.isDryRun) {
+      await _logDispatchedOnce(sessionId: sessionId);
+      if (_disposed || sessionId != _alertSessionId) return;
       _setDispatchStatus(
         message: decision.message,
         isError: false,
@@ -551,17 +615,22 @@ class MonitorController extends ChangeNotifier {
 
     try {
       await _dispatchService.placeCall(AppConfig.defaultEmergencyNumber);
+      if (_disposed || sessionId != _alertSessionId) return;
+      await _logDispatchedOnce(sessionId: sessionId);
+      if (_disposed || sessionId != _alertSessionId) return;
       _setDispatchStatus(
         message: decision.message,
         isError: false,
       );
     } on AppFailure catch (e) {
+      if (_disposed || sessionId != _alertSessionId) return;
       _setDispatchStatus(
         message: e.message,
         isError: true,
         updateContextNotice: true,
       );
     } catch (_) {
+      if (_disposed || sessionId != _alertSessionId) return;
       _setDispatchStatus(
         message:
             'No se pudo abrir el marcador de emergencias (${AppConfig.defaultEmergencyNumber}).',
@@ -575,19 +644,30 @@ class MonitorController extends ChangeNotifier {
     _countdownTimer?.cancel();
     _stopAlertFeedback();
     final assessment = _activeAssessment;
+    final location = _alertLocation;
+    final nearestHospital = _alertNearestHospital;
+    _alertSessionId++;
     _hasActiveAlert = false;
     _alertCountdownExpired = false;
+    _alertLoggedAsDispatched = false;
+    _dispatchedIncidentId = null;
     _activeAssessment = null;
+    _alertLocation = null;
+    _alertNearestHospital = null;
+    _contextNotice = null;
     _dispatchStatusMessage = null;
     _hasDispatchError = false;
+    _isEnrichingContext = false;
     _lastStatusFeedback = 'Alerta SOS cancelada: confirmaste que estás bien.';
     _safeNotify();
 
     if (assessment != null) {
-      await _historyController.recordIncident(
+      await _recordIncidentSafely(
         _buildIncidentRecord(
           assessment: assessment,
           outcome: IncidentOutcome.cancelledByUser,
+          location: location,
+          nearestHospital: nearestHospital,
         ),
       );
     }
@@ -596,15 +676,23 @@ class MonitorController extends ChangeNotifier {
   void closeDispatchedAlert() {
     _countdownTimer?.cancel();
     _stopAlertFeedback();
+    _alertSessionId++;
     _hasActiveAlert = false;
     _alertCountdownExpired = false;
+    _alertLoggedAsDispatched = false;
+    _dispatchedIncidentId = null;
     _activeAssessment = null;
+    _alertLocation = null;
+    _alertNearestHospital = null;
+    _contextNotice = null;
     _dispatchStatusMessage = null;
     _hasDispatchError = false;
+    _isEnrichingContext = false;
     _safeNotify();
   }
 
   Future<String?> dispatchSmsNow({String? customPhone}) async {
+    final sessionId = _alertSessionId;
     final primary = _profileController.profile.primaryContact;
     final phone =
         customPhone ?? primary?.phone ?? AppConfig.defaultEmergencyNumber;
@@ -618,7 +706,8 @@ class MonitorController extends ChangeNotifier {
       _countdownTimer?.cancel();
       _stopAlertFeedback();
       _alertCountdownExpired = true;
-      await _logDispatchedOnce();
+      await _logDispatchedOnce(sessionId: sessionId);
+      if (_disposed || sessionId != _alertSessionId) return null;
       _setDispatchStatus(
         message: decision.message,
         isError: false,
@@ -639,13 +728,15 @@ class MonitorController extends ChangeNotifier {
     _countdownTimer?.cancel();
     _stopAlertFeedback();
     _alertCountdownExpired = true;
-    await _logDispatchedOnce();
     _safeNotify();
     try {
       await _dispatchService.sendSms(
         phoneNumber: phone,
         message: currentSosMessage,
       );
+      if (_disposed || sessionId != _alertSessionId) return null;
+      await _logDispatchedOnce(sessionId: sessionId);
+      if (_disposed || sessionId != _alertSessionId) return null;
       final targetLabel = customPhone == null && primary != null
           ? primary.name
           : 'el contacto configurado';
@@ -655,6 +746,7 @@ class MonitorController extends ChangeNotifier {
       );
       return null;
     } on AppFailure catch (e) {
+      if (_disposed || sessionId != _alertSessionId) return e.message;
       _setDispatchStatus(
         message: e.message,
         isError: true,
@@ -663,6 +755,7 @@ class MonitorController extends ChangeNotifier {
       return e.message;
     } catch (_) {
       const msg = 'No se pudo abrir la aplicación de mensajes SMS.';
+      if (_disposed || sessionId != _alertSessionId) return msg;
       _setDispatchStatus(
         message: msg,
         isError: true,
@@ -673,6 +766,7 @@ class MonitorController extends ChangeNotifier {
   }
 
   Future<String?> dispatchWhatsAppNow({String? customPhone}) async {
+    final sessionId = _alertSessionId;
     final primary = _profileController.profile.primaryContact;
     final phone = customPhone ?? primary?.phone;
     final source = _activeDetectionSource;
@@ -695,7 +789,8 @@ class MonitorController extends ChangeNotifier {
       _countdownTimer?.cancel();
       _stopAlertFeedback();
       _alertCountdownExpired = true;
-      await _logDispatchedOnce();
+      await _logDispatchedOnce(sessionId: sessionId);
+      if (_disposed || sessionId != _alertSessionId) return null;
       _setDispatchStatus(
         message: decision.message,
         isError: false,
@@ -716,13 +811,15 @@ class MonitorController extends ChangeNotifier {
     _countdownTimer?.cancel();
     _stopAlertFeedback();
     _alertCountdownExpired = true;
-    await _logDispatchedOnce();
     _safeNotify();
     try {
       await _dispatchService.sendWhatsApp(
         phoneNumber: phone!,
         message: currentSosMessage,
       );
+      if (_disposed || sessionId != _alertSessionId) return null;
+      await _logDispatchedOnce(sessionId: sessionId);
+      if (_disposed || sessionId != _alertSessionId) return null;
       final targetLabel = customPhone == null && primary != null
           ? primary.name
           : 'el contacto configurado';
@@ -732,6 +829,7 @@ class MonitorController extends ChangeNotifier {
       );
       return null;
     } on AppFailure catch (e) {
+      if (_disposed || sessionId != _alertSessionId) return e.message;
       _setDispatchStatus(
         message: e.message,
         isError: true,
@@ -740,6 +838,7 @@ class MonitorController extends ChangeNotifier {
       return e.message;
     } catch (_) {
       const msg = 'No se pudo abrir WhatsApp en este dispositivo.';
+      if (_disposed || sessionId != _alertSessionId) return msg;
       _setDispatchStatus(
         message: msg,
         isError: true,
@@ -750,6 +849,7 @@ class MonitorController extends ChangeNotifier {
   }
 
   Future<String?> dispatchCallNow({String? customPhone}) async {
+    final sessionId = _alertSessionId;
     final primary = _profileController.profile.primaryContact;
     final phone =
         customPhone ?? primary?.phone ?? AppConfig.defaultEmergencyNumber;
@@ -763,7 +863,8 @@ class MonitorController extends ChangeNotifier {
       _countdownTimer?.cancel();
       _stopAlertFeedback();
       _alertCountdownExpired = true;
-      await _logDispatchedOnce();
+      await _logDispatchedOnce(sessionId: sessionId);
+      if (_disposed || sessionId != _alertSessionId) return null;
       _setDispatchStatus(
         message: decision.message,
         isError: false,
@@ -784,10 +885,12 @@ class MonitorController extends ChangeNotifier {
     _countdownTimer?.cancel();
     _stopAlertFeedback();
     _alertCountdownExpired = true;
-    await _logDispatchedOnce();
     _safeNotify();
     try {
       await _dispatchService.placeCall(phone);
+      if (_disposed || sessionId != _alertSessionId) return null;
+      await _logDispatchedOnce(sessionId: sessionId);
+      if (_disposed || sessionId != _alertSessionId) return null;
       final statusMsg = decision.isEmergencyNumber
           ? decision.message
           : (customPhone == null && primary != null
@@ -796,6 +899,7 @@ class MonitorController extends ChangeNotifier {
       _setDispatchStatus(message: statusMsg, isError: false);
       return null;
     } on AppFailure catch (e) {
+      if (_disposed || sessionId != _alertSessionId) return e.message;
       _setDispatchStatus(
         message: e.message,
         isError: true,
@@ -804,6 +908,7 @@ class MonitorController extends ChangeNotifier {
       return e.message;
     } catch (_) {
       const msg = 'No se pudo abrir el marcador telefónico.';
+      if (_disposed || sessionId != _alertSessionId) return msg;
       _setDispatchStatus(
         message: msg,
         isError: true,
@@ -813,23 +918,82 @@ class MonitorController extends ChangeNotifier {
     }
   }
 
-  Future<void> _logDispatchedOnce() async {
-    if (_alertLoggedAsDispatched || _activeAssessment == null) return;
+  Future<void> _logDispatchedOnce({int? sessionId}) async {
+    if (_disposed ||
+        !_hasActiveAlert ||
+        _alertLoggedAsDispatched ||
+        _activeAssessment == null) {
+      return;
+    }
+    if (sessionId != null && sessionId != _alertSessionId) return;
+
+    final assessment = _activeAssessment!;
+    final incidentId = _dispatchedIncidentId ?? _nextIncidentId();
+    _dispatchedIncidentId = incidentId;
     _alertLoggedAsDispatched = true;
-    await _historyController.recordIncident(
+
+    await _upsertIncidentSafely(
       _buildIncidentRecord(
-        assessment: _activeAssessment!,
+        id: incidentId,
+        assessment: assessment,
         outcome: IncidentOutcome.dispatched,
+        location: _alertLocation,
+        nearestHospital: _alertNearestHospital,
       ),
     );
   }
 
+  Future<void> _syncDispatchedIncidentContext(int sessionId) async {
+    if (_disposed ||
+        !_hasActiveAlert ||
+        sessionId != _alertSessionId ||
+        !_alertLoggedAsDispatched ||
+        _dispatchedIncidentId == null ||
+        _activeAssessment == null) {
+      return;
+    }
+
+    await _upsertIncidentSafely(
+      _buildIncidentRecord(
+        id: _dispatchedIncidentId,
+        assessment: _activeAssessment!,
+        outcome: IncidentOutcome.dispatched,
+        location: _alertLocation,
+        nearestHospital: _alertNearestHospital,
+      ),
+    );
+  }
+
+  Future<void> _recordIncidentSafely(IncidentRecord record) async {
+    try {
+      await _historyController.recordIncident(record);
+    } catch (e) {
+      debugPrint('Error al guardar incidente en historial: $e');
+    }
+  }
+
+  Future<void> _upsertIncidentSafely(IncidentRecord record) async {
+    try {
+      await _historyController.upsertIncident(record);
+    } catch (e) {
+      debugPrint('Error al actualizar incidente en historial: $e');
+    }
+  }
+
+  String _nextIncidentId() {
+    _incidentIdSequence++;
+    return '${DateTime.now().microsecondsSinceEpoch}-$_incidentIdSequence';
+  }
+
   IncidentRecord _buildIncidentRecord({
+    String? id,
     required CrashAssessment assessment,
     required IncidentOutcome outcome,
+    LocationSnapshot? location,
+    HealthFacility? nearestHospital,
   }) {
     return IncidentRecord(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: id ?? _nextIncidentId(),
       timestamp: assessment.timestamp,
       severity: assessment.severity,
       severityScore: assessment.severityScore,
@@ -837,10 +1001,10 @@ class MonitorController extends ChangeNotifier {
       peakAngularVelocity: assessment.peakAngularVelocity,
       outcome: outcome,
       reason: assessment.reason,
-      latitude: _alertLocation?.latitude,
-      longitude: _alertLocation?.longitude,
-      address: _alertLocation?.address,
-      nearestHospitalName: _alertNearestHospital?.name,
+      latitude: location?.latitude,
+      longitude: location?.longitude,
+      address: location?.address,
+      nearestHospitalName: nearestHospital?.name,
       isSimulated: assessment.isSimulated,
     );
   }
@@ -852,9 +1016,15 @@ class MonitorController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _alertSessionId++;
     _countdownTimer?.cancel();
     _stopAlertFeedback();
-    _sensorSub?.cancel();
+    final sub = _sensorSub;
+    _sensorSub = null;
+    _isMonitoring = false;
+    if (sub != null) {
+      unawaited(sub.cancel());
+    }
     super.dispose();
   }
 }

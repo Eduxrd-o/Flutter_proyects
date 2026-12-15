@@ -35,6 +35,24 @@ class HistoryController extends ChangeNotifier {
     await _storage.saveIncidents(updated);
   }
 
+  Future<void> upsertIncident(IncidentRecord record) async {
+    final index = _incidents.indexWhere((item) => item.id == record.id);
+    final List<IncidentRecord> updated;
+    if (index >= 0) {
+      updated = [
+        for (int i = 0; i < _incidents.length; i++)
+          if (i == index) record else _incidents[i],
+      ];
+    } else {
+      updated = [record, ..._incidents]
+          .take(AppConfig.maxHistoryItems)
+          .toList(growable: false);
+    }
+    _incidents = updated;
+    _safeNotify();
+    await _storage.saveIncidents(updated);
+  }
+
   Future<void> clearAll() async {
     _incidents = const [];
     _safeNotify();
