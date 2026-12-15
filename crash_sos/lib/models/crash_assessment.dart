@@ -25,6 +25,41 @@ enum DetectionSource {
   final String label;
 }
 
+/// Desglose explicable de los factores que componen el puntaje de severidad.
+class CrashScoreBreakdown {
+  const CrashScoreBreakdown({
+    required this.impactPoints,
+    required this.rotationPoints,
+    required this.stillnessPoints,
+    required this.speedDropPoints,
+    required this.posturePoints,
+    required this.movementPenalty,
+    required this.orientationChangeDeg,
+    required this.freeFallDetected,
+    required this.gyroscopeUsed,
+  });
+
+  final double impactPoints;
+  final double rotationPoints;
+  final double stillnessPoints;
+  final double speedDropPoints;
+  final double posturePoints;
+  final double movementPenalty;
+  final double orientationChangeDeg;
+  final bool freeFallDetected;
+  final bool gyroscopeUsed;
+
+  double get rawScore =>
+      impactPoints +
+      rotationPoints +
+      stillnessPoints +
+      speedDropPoints +
+      posturePoints -
+      movementPenalty;
+
+  int get totalScore => rawScore.round().clamp(0, 100);
+}
+
 /// Resultado generado por la regla de negocio `CrashDetectionEngine`.
 class CrashAssessment {
   const CrashAssessment({
@@ -38,6 +73,7 @@ class CrashAssessment {
     required this.timestamp,
     bool isSimulated = false,
     DetectionSource? source,
+    this.scoreBreakdown,
   })  : source = source ??
             (isSimulated
                 ? DetectionSource.simulated
@@ -54,6 +90,7 @@ class CrashAssessment {
   final DateTime timestamp;
   final bool isSimulated;
   final DetectionSource source;
+  final CrashScoreBreakdown? scoreBreakdown;
 
   bool get triggersSosCountdown =>
       !isFalsePositiveFiltered && severity == CrashSeverity.critical;

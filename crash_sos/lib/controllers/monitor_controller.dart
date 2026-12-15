@@ -132,6 +132,7 @@ class MonitorController extends ChangeNotifier {
     _sensorWarning = null;
     _peakSessionGForce = 1.0;
     _engine.reset();
+    _engine.gyroscopeAvailable = _sensorService.gyroscopeAvailable;
     _isMonitoring = true;
     _lastStatusFeedback = 'Monitoreo activo con acelerómetro y giroscopio.';
 
@@ -203,6 +204,10 @@ class MonitorController extends ChangeNotifier {
   }
 
   void _onSensorSample(SensorSample sample) {
+    if (!sample.gForce.isFinite || !sample.angularVelocity.isFinite) {
+      return;
+    }
+    _engine.gyroscopeAvailable = _sensorService.gyroscopeAvailable;
     _currentGForce = sample.gForce;
     _currentAngularVelocity = sample.angularVelocity;
     _peakSessionGForce = math.max(_peakSessionGForce, sample.gForce);
