@@ -1,4 +1,4 @@
-package com.example.crash_sos
+package ec.edu.epn.crash_sos
 
 import android.content.Context
 import android.media.AudioManager
