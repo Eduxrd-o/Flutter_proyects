@@ -1,0 +1,312 @@
+import 'package:crash_sos/controllers/monitor_controller.dart';
+import 'package:crash_sos/controllers/profile_controller.dart';
+import 'package:crash_sos/core/theme/app_theme.dart';
+import 'package:crash_sos/core/utils/geo_utils.dart';
+import 'package:crash_sos/ui/widgets/severity_badge.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+class SosCountdownScreen extends StatelessWidget {
+  const SosCountdownScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final monitor = context.watch<MonitorController>();
+    final profile = context.watch<ProfileController>().profile;
+    final theme = Theme.of(context);
+    final assessment = monitor.activeAssessment;
+    final expired = monitor.alertCountdownExpired;
+    final double progress = monitor.totalCountdownSeconds > 0
+        ? monitor.remainingSeconds / monitor.totalCountdownSeconds
+        : 0.0;
+
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF1C0C0C),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.emergency_share,
+                          color: Colors.redAccent,
+                          size: 28,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'ALERTA CRASH SOS',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (assessment != null)
+                      SeverityBadge(
+                        severity: assessment.severity,
+                        score: assessment.severityScore,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                // Contador circular
+                Center(
+                  child: SizedBox(
+                    width: 170,
+                    height: 170,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 170,
+                          height: 170,
+                          child: CircularProgressIndicator(
+                            value: expired ? 1.0 : progress,
+                            strokeWidth: 12,
+                            color: expired
+                                ? Colors.orangeAccent
+                                : AppTheme.emergencyRed,
+                            backgroundColor: Colors.white12,
+                          ),
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              expired ? 'SOS' : '${monitor.remainingSeconds}s',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 48,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            Text(
+                              expired ? 'LISTO PARA ENVÍO' : 'ENVÍO AUTOMÁTICO',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                if (assessment != null)
+                  Text(
+                    assessment.reason,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                const SizedBox(height: 16),
+                // Contexto de ubicación y hospital cercano
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on,
+                            color: Colors.redAccent,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'Contexto de Emergencia',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (monitor.isEnrichingContext)
+                            const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white70,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (monitor.alertLocation != null) ...[
+                        Text(
+                          monitor.alertLocation!.address ??
+                              'Coordenadas: ${monitor.alertLocation!.coordinatesText}',
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'GPS: ${monitor.alertLocation!.coordinatesText}',
+                          style: const TextStyle(
+                            color: Colors.white60,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                      if (monitor.alertNearestHospital != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Centro cercano: ${monitor.alertNearestHospital!.name} '
+                          '(${GeoUtils.formatDistance(monitor.alertNearestHospital!.distanceKm)})',
+                          style: const TextStyle(
+                            color: Colors.lightGreenAccent,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      if (monitor.contextNotice != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          monitor.contextNotice!,
+                          style: const TextStyle(
+                            color: Colors.amberAccent,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Text(
+                        profile.primaryContact != null
+                            ? 'Contacto principal: ${profile.primaryContact!.name} (${profile.primaryContact!.relationship})'
+                            : 'Sin contacto configurado: se marcará 911 por defecto.',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                // Botón gigante de cancelación para evitar falsos positivos
+                if (!expired)
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.safeGreen,
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                    ),
+                    onPressed: () async {
+                      await monitor.cancelActiveAlert();
+                    },
+                    icon: const Icon(Icons.check_circle_outline, size: 26),
+                    label: const Text(
+                      'ESTOY BIEN — CANCELAR ALERTA',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  )
+                else
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white38),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    onPressed: monitor.closeDispatchedAlert,
+                    icon: const Icon(Icons.close),
+                    label: const Text('Cerrar pantalla de alerta'),
+                  ),
+                const SizedBox(height: 14),
+                Text(
+                  'Acciones de despacho inmediato:',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: Colors.white70,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.emergencyRed,
+                        ),
+                        onPressed: () async {
+                          final error = await monitor.dispatchSmsNow();
+                          if (error != null && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(error)),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.sms_outlined, size: 18),
+                        label: const Text('SMS'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF128C7E),
+                        ),
+                        onPressed: () async {
+                          final error = await monitor.dispatchWhatsAppNow();
+                          if (error != null && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(error)),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.chat_outlined, size: 18),
+                        label: const Text('WhatsApp'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.redAccent,
+                    side: const BorderSide(color: Colors.redAccent),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  onPressed: () async {
+                    final error = await monitor.dispatchCallNow();
+                    if (error != null && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(error)),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.call),
+                  label: Text(
+                    profile.primaryContact != null
+                        ? 'Llamar a ${profile.primaryContact!.name}'
+                        : 'Llamar a Emergencias (911)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
