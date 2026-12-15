@@ -23,7 +23,7 @@ Ante un accidente de tránsito (en automóvil, motocicleta o bicicleta) o una ca
 ## Integrantes
 
 - **Eduardo Ganchala** ([@Eduxrd-o](https://github.com/Eduxrd-o))
-- **Josué Órtiz** ([@NW08](https://github.com/NW08))
+- **Josué Ortiz** ([@NW08](https://github.com/NW08))
 
 *Escuela Politécnica Nacional · Desarrollo de Aplicaciones Móviles · Periodo 2026B*
 
