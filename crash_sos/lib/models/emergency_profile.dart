@@ -1,0 +1,99 @@
+class EmergencyContact {
+  const EmergencyContact({
+    required this.id,
+    required this.name,
+    required this.relationship,
+    required this.phone,
+  });
+
+  final String id;
+  final String name;
+  final String relationship;
+  final String phone;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'relationship': relationship,
+        'phone': phone,
+      };
+
+  factory EmergencyContact.fromJson(Map<String, dynamic> json) {
+    return EmergencyContact(
+      id: (json['id'] as String?) ?? '',
+      name: (json['name'] as String?) ?? '',
+      relationship: (json['relationship'] as String?) ?? 'Contacto',
+      phone: (json['phone'] as String?) ?? '',
+    );
+  }
+}
+
+class EmergencyProfile {
+  const EmergencyProfile({
+    this.fullName = '',
+    this.bloodType = 'No especificado',
+    this.allergies = '',
+    this.medicalNotes = '',
+    this.countdownSeconds = 15,
+    this.contacts = const [],
+  });
+
+  final String fullName;
+  final String bloodType;
+  final String allergies;
+  final String medicalNotes;
+  final int countdownSeconds;
+  final List<EmergencyContact> contacts;
+
+  bool get hasContacts => contacts.isNotEmpty;
+  EmergencyContact? get primaryContact =>
+      contacts.isNotEmpty ? contacts.first : null;
+
+  EmergencyProfile copyWith({
+    String? fullName,
+    String? bloodType,
+    String? allergies,
+    String? medicalNotes,
+    int? countdownSeconds,
+    List<EmergencyContact>? contacts,
+  }) {
+    return EmergencyProfile(
+      fullName: fullName ?? this.fullName,
+      bloodType: bloodType ?? this.bloodType,
+      allergies: allergies ?? this.allergies,
+      medicalNotes: medicalNotes ?? this.medicalNotes,
+      countdownSeconds: countdownSeconds ?? this.countdownSeconds,
+      contacts: contacts ?? this.contacts,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'fullName': fullName,
+        'bloodType': bloodType,
+        'allergies': allergies,
+        'medicalNotes': medicalNotes,
+        'countdownSeconds': countdownSeconds,
+        'contacts': contacts.map((c) => c.toJson()).toList(),
+      };
+
+  factory EmergencyProfile.fromJson(Map<String, dynamic> json) {
+    final rawContacts = json['contacts'];
+    final parsedContacts = <EmergencyContact>[];
+    if (rawContacts is List) {
+      for (final item in rawContacts) {
+        if (item is Map<String, dynamic>) {
+          parsedContacts.add(EmergencyContact.fromJson(item));
+        }
+      }
+    }
+    final rawCountdown = (json['countdownSeconds'] as num?)?.toInt() ?? 15;
+    return EmergencyProfile(
+      fullName: (json['fullName'] as String?) ?? '',
+      bloodType: (json['bloodType'] as String?) ?? 'No especificado',
+      allergies: (json['allergies'] as String?) ?? '',
+      medicalNotes: (json['medicalNotes'] as String?) ?? '',
+      countdownSeconds: rawCountdown.clamp(10, 30),
+      contacts: parsedContacts,
+    );
+  }
+}
