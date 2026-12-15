@@ -33,6 +33,7 @@ class NearbyHealthController extends ChangeNotifier {
   List<HealthFacility> _facilities = const [];
   HealthFacilityType? _selectedFilter;
   AppFailure? _failure;
+  int _requestSeq = 0;
   bool _disposed = false;
 
   NearbyLoadState get state => _state;
@@ -54,32 +55,39 @@ class NearbyHealthController extends ChangeNotifier {
   }
 
   Future<void> refresh() async {
+    final seq = ++_requestSeq;
     _state = NearbyLoadState.loading;
     _failure = null;
     _safeNotify();
 
     try {
       final currentLoc = await _locationService.getCurrentLocation();
+      if (_disposed || seq != _requestSeq) return;
       _location = currentLoc;
       _safeNotify();
 
       // Consulta en paralelo dirección legible (Nominatim) y centros médicos (Overpass).
-      String? resolvedAddress;
-      final addressFuture = _geocodingService
-          .reverseGeocode(
+      // Envuelto en un Future seguro que nunca queda huérfano con error no capturado.
+      final Future<String?> addressFuture = () async {
+        try {
+          return await _geocodingService.reverseGeocode(
             latitude: currentLoc.latitude,
             longitude: currentLoc.longitude,
-          )
-          .then<String?>((value) => value)
-          .catchError((_) => null);
+          );
+        } catch (_) {
+          return null;
+        }
+      }();
 
       final facilities = await _healthApiService.findNearbyFacilities(
         latitude: currentLoc.latitude,
         longitude: currentLoc.longitude,
       );
+      if (_disposed || seq != _requestSeq) return;
 
-      resolvedAddress = await addressFuture;
-      if (resolvedAddress != null) {
+      final resolvedAddress = await addressFuture;
+      if (_disposed || seq != _requestSeq) return;
+      if (resolvedAddress != null && resolvedAddress.isNotEmpty) {
         _location = currentLoc.copyWith(address: resolvedAddress);
       }
 
@@ -87,12 +95,15 @@ class NearbyHealthController extends ChangeNotifier {
       _state =
           facilities.isEmpty ? NearbyLoadState.empty : NearbyLoadState.loaded;
     } on AppFailure catch (e) {
+      if (_disposed || seq != _requestSeq) return;
       _failure = e;
       _state = NearbyLoadState.error;
     } catch (_) {
+      if (_disposed || seq != _requestSeq) return;
       _failure = const NetworkFailure();
       _state = NearbyLoadState.error;
     }
+    if (_disposed || seq != _requestSeq) return;
     _safeNotify();
   }
 
@@ -130,6 +141,7 @@ class NearbyHealthController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _requestSeq++;
     super.dispose();
   }
 }

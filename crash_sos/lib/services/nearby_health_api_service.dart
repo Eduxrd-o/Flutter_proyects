@@ -18,10 +18,27 @@ abstract class NearbyHealthApiService {
 /// Consulta centros de salud (hospitales, clínicas, consultorios) en OpenStreetMap
 /// mediante Overpass API con conmutación automática a servidor espejo.
 class OverpassNearbyHealthService implements NearbyHealthApiService {
-  OverpassNearbyHealthService({http.Client? client})
-      : _client = client ?? http.Client();
+  OverpassNearbyHealthService({
+    http.Client? client,
+    this.cacheTtl = const Duration(seconds: 60),
+    DateTime Function()? clock,
+  })  : _client = client ?? http.Client(),
+        _ownsClient = client == null,
+        _clock = clock ?? DateTime.now;
+
+  static const int _maxCacheEntries = 30;
 
   final http.Client _client;
+  final bool _ownsClient;
+  final Duration cacheTtl;
+  final DateTime Function() _clock;
+  final Map<String, _OverpassCacheEntry> _cache = {};
+
+  void dispose() {
+    if (_ownsClient) {
+      _client.close();
+    }
+  }
 
   @override
   Future<List<HealthFacility>> findNearbyFacilities({
@@ -33,12 +50,25 @@ class OverpassNearbyHealthService implements NearbyHealthApiService {
       throw const ValidationFailure('Coordenadas GPS inválidas para buscar centros médicos.');
     }
 
+    final cacheKey =
+        '${latitude.toStringAsFixed(3)},${longitude.toStringAsFixed(3)}:$radiusMeters';
+    final now = _clock();
+    if (cacheTtl > Duration.zero) {
+      final cached = _cache[cacheKey];
+      if (cached != null) {
+        if (now.isBefore(cached.expiresAt)) {
+          return cached.facilities;
+        }
+        _cache.remove(cacheKey);
+      }
+    }
+
     final query = '''
-[out:json][timeout:10];
+[out:json][timeout:7];
 (
   nwr["amenity"~"^(hospital|clinic|doctors)\$"](around:$radiusMeters,${latitude.toStringAsFixed(6)},${longitude.toStringAsFixed(6)});
 );
-out center 30;
+out center qt 80;
 ''';
 
     final endpoints = [
@@ -59,6 +89,13 @@ out center 30;
           body: {'data': query},
         ).timeout(AppConfig.apiTimeout);
 
+        if (response.statusCode == 429) {
+          lastFailure = const NetworkFailure(
+            'Se alcanzó el límite temporal de consultas en OpenStreetMap (HTTP 429). Intenta nuevamente en unos segundos.',
+          );
+          continue;
+        }
+
         if (response.statusCode != 200) {
           lastFailure = NetworkFailure(
             'El servicio de mapas médicos respondió con estado HTTP ${response.statusCode}.',
@@ -66,7 +103,7 @@ out center 30;
           continue;
         }
 
-        final decoded = jsonDecode(response.body);
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
         if (decoded is! Map<String, dynamic>) {
           lastFailure = const NetworkFailure(
             'La respuesta de centros médicos tiene un formato inesperado.',
@@ -74,11 +111,15 @@ out center 30;
           continue;
         }
 
-        return _parseFacilities(
+        final parsed = _parseFacilities(
           decoded: decoded,
           originLat: latitude,
           originLon: longitude,
         );
+        if (cacheTtl > Duration.zero) {
+          _storeInCache(cacheKey, parsed, now);
+        }
+        return parsed;
       } on TimeoutException {
         lastFailure = const TimeoutFailure(
           'El servicio de centros de salud tardó demasiado en responder.',
@@ -92,6 +133,20 @@ out center 30;
 
     throw lastFailure ??
         const NetworkFailure('No fue posible consultar hospitales cercanos.');
+  }
+
+  void _storeInCache(
+    String key,
+    List<HealthFacility> facilities,
+    DateTime now,
+  ) {
+    if (_cache.length >= _maxCacheEntries) {
+      _cache.remove(_cache.keys.first);
+    }
+    _cache[key] = _OverpassCacheEntry(
+      facilities: facilities,
+      expiresAt: now.add(cacheTtl),
+    );
   }
 
   List<HealthFacility> _parseFacilities({
@@ -177,4 +232,14 @@ out center 30;
     facilities.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
     return facilities.take(15).toList(growable: false);
   }
+}
+
+class _OverpassCacheEntry {
+  const _OverpassCacheEntry({
+    required this.facilities,
+    required this.expiresAt,
+  });
+
+  final List<HealthFacility> facilities;
+  final DateTime expiresAt;
 }

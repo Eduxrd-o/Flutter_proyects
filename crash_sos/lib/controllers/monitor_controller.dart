@@ -36,11 +36,17 @@ class MonitorController extends ChangeNotifier {
     EmergencyDispatchGuard? dispatchGuard,
   })  : _alertFeedbackService =
             alertFeedbackService ?? DeviceAlertFeedbackService(),
-        _engine = engine ?? CrashDetectionEngine(),
-        _dispatchGuard = dispatchGuard ?? const EmergencyDispatchGuard() {
+        _engine = engine ??
+            CrashDetectionEngine(
+              profile: _profileController.profile.preferredSensitivity,
+            ),
+        _dispatchGuard = dispatchGuard ?? const EmergencyDispatchGuard(),
+        _lastSyncedProfileSensitivity =
+            _profileController.profile.preferredSensitivity {
     _sensorService.gyroscopeAvailability?.addListener(
       _onGyroscopeAvailabilityChanged,
     );
+    _profileController.addListener(_onProfileChanged);
   }
 
   static const Duration _warmLocationMaxAge = Duration(minutes: 2);
@@ -57,6 +63,7 @@ class MonitorController extends ChangeNotifier {
   final EmergencyDispatchGuard _dispatchGuard;
 
   int _monitorSessionId = 0;
+  SensitivityProfile _lastSyncedProfileSensitivity;
   StreamSubscription<SensorSample>? _sensorSub;
   StreamSubscription<LocationSnapshot>? _locationSpeedSub;
   Timer? _countdownTimer;
@@ -160,11 +167,25 @@ class MonitorController extends ChangeNotifier {
         nearestHospital: _alertNearestHospital,
       );
 
+  void _onProfileChanged() {
+    if (_disposed) return;
+    final preferred = _profileController.profile.preferredSensitivity;
+    if (preferred != _lastSyncedProfileSensitivity) {
+      _lastSyncedProfileSensitivity = preferred;
+      if (_engine.profile != preferred) {
+        _engine.updateProfile(preferred);
+        _safeNotify();
+      }
+    }
+  }
+
   void setSensitivityProfile(SensitivityProfile profile) {
     _engine.updateProfile(profile);
+    _lastSyncedProfileSensitivity = profile;
     _lastStatusFeedback =
         'Perfil actualizado a ${profile.label} (umbral ${profile.gThreshold.toStringAsFixed(1)} G).';
     _safeNotify();
+    unawaited(_profileController.updateSensitivityProfile(profile));
   }
 
   void startMonitoring() {
@@ -1216,6 +1237,7 @@ class MonitorController extends ChangeNotifier {
     _sensorService.gyroscopeAvailability?.removeListener(
       _onGyroscopeAvailabilityChanged,
     );
+    _profileController.removeListener(_onProfileChanged);
     final sub = _sensorSub;
     _sensorSub = null;
     final locSub = _locationSpeedSub;

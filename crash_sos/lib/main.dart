@@ -18,42 +18,84 @@ import 'package:provider/provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(CrashSosApp());
+  runApp(const CrashSosApp());
 }
 
-class CrashSosApp extends StatelessWidget {
-  CrashSosApp({
+class CrashSosApp extends StatefulWidget {
+  const CrashSosApp({
     super.key,
-    SensorService? sensorService,
-    LocationService? locationService,
-    GeocodingApiService? geocodingService,
-    NearbyHealthApiService? healthApiService,
-    SecureStorageService? secureStorageService,
-    HistoryStorageService? historyStorageService,
-    SosDispatchService? dispatchService,
-    AlertFeedbackService? alertFeedbackService,
-  })  : _sensorService = sensorService ?? DeviceSensorService(),
-        _locationService = locationService ?? GeolocatorLocationService(),
-        _geocodingService = geocodingService ?? NominatimGeocodingService(),
-        _healthApiService =
-            healthApiService ?? OverpassNearbyHealthService(),
-        _secureStorageService =
-            secureStorageService ?? FlutterSecureProfileStorage(),
-        _historyStorageService =
-            historyStorageService ?? SharedPrefsHistoryStorage(),
-        _dispatchService =
-            dispatchService ?? UrlLauncherSosDispatchService(),
-        _alertFeedbackService =
-            alertFeedbackService ?? DeviceAlertFeedbackService();
+    this.sensorService,
+    this.locationService,
+    this.geocodingService,
+    this.healthApiService,
+    this.secureStorageService,
+    this.historyStorageService,
+    this.dispatchService,
+    this.alertFeedbackService,
+  });
 
-  final SensorService _sensorService;
-  final LocationService _locationService;
-  final GeocodingApiService _geocodingService;
-  final NearbyHealthApiService _healthApiService;
-  final SecureStorageService _secureStorageService;
-  final HistoryStorageService _historyStorageService;
-  final SosDispatchService _dispatchService;
-  final AlertFeedbackService _alertFeedbackService;
+  final SensorService? sensorService;
+  final LocationService? locationService;
+  final GeocodingApiService? geocodingService;
+  final NearbyHealthApiService? healthApiService;
+  final SecureStorageService? secureStorageService;
+  final HistoryStorageService? historyStorageService;
+  final SosDispatchService? dispatchService;
+  final AlertFeedbackService? alertFeedbackService;
+
+  @override
+  State<CrashSosApp> createState() => _CrashSosAppState();
+}
+
+class _CrashSosAppState extends State<CrashSosApp> {
+  late final SensorService _sensorService;
+  late final LocationService _locationService;
+  late final GeocodingApiService _geocodingService;
+  late final NearbyHealthApiService _healthApiService;
+  late final SecureStorageService _secureStorageService;
+  late final HistoryStorageService _historyStorageService;
+  late final SosDispatchService _dispatchService;
+  late final AlertFeedbackService _alertFeedbackService;
+
+  NominatimGeocodingService? _ownedGeocodingService;
+  OverpassNearbyHealthService? _ownedHealthApiService;
+
+  @override
+  void initState() {
+    super.initState();
+    _sensorService = widget.sensorService ?? DeviceSensorService();
+    _locationService = widget.locationService ?? GeolocatorLocationService();
+
+    if (widget.geocodingService != null) {
+      _geocodingService = widget.geocodingService!;
+    } else {
+      _ownedGeocodingService = NominatimGeocodingService();
+      _geocodingService = _ownedGeocodingService!;
+    }
+
+    if (widget.healthApiService != null) {
+      _healthApiService = widget.healthApiService!;
+    } else {
+      _ownedHealthApiService = OverpassNearbyHealthService();
+      _healthApiService = _ownedHealthApiService!;
+    }
+
+    _secureStorageService =
+        widget.secureStorageService ?? FlutterSecureProfileStorage();
+    _historyStorageService =
+        widget.historyStorageService ?? SecureHistoryStorage();
+    _dispatchService =
+        widget.dispatchService ?? UrlLauncherSosDispatchService();
+    _alertFeedbackService =
+        widget.alertFeedbackService ?? DeviceAlertFeedbackService();
+  }
+
+  @override
+  void dispose() {
+    _ownedGeocodingService?.dispose();
+    _ownedHealthApiService?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,8 +117,7 @@ class CrashSosApp extends StatelessWidget {
             dispatchService: _dispatchService,
           ),
         ),
-        ChangeNotifierProxyProvider2<ProfileController, HistoryController,
-            MonitorController>(
+        ChangeNotifierProvider<MonitorController>(
           create: (ctx) => MonitorController(
             sensorService: _sensorService,
             locationService: _locationService,
@@ -87,7 +128,6 @@ class CrashSosApp extends StatelessWidget {
             profileController: ctx.read<ProfileController>(),
             historyController: ctx.read<HistoryController>(),
           ),
-          update: (_, _, _, previous) => previous!,
         ),
       ],
       child: MaterialApp(

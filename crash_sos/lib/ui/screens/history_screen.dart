@@ -20,16 +20,32 @@ class HistoryScreen extends StatelessWidget {
     }
 
     if (ctrl.incidents.isEmpty) {
-      return const StateFeedbackView(
-        icon: Icons.history_toggle_off,
-        title: 'Sin incidentes registrados',
-        message:
-            'Aquí aparecerán los impactos evaluados, alertas enviadas, cancelaciones y falsos positivos filtrados por el motor de detección.',
+      if (ctrl.error == null) {
+        return const StateFeedbackView(
+          icon: Icons.history_toggle_off,
+          title: 'Sin incidentes registrados',
+          message:
+              'Aquí aparecerán los impactos evaluados, alertas enviadas, cancelaciones y falsos positivos filtrados por el motor de detección.',
+        );
+      }
+      return Column(
+        children: [
+          _HistoryErrorBanner(message: ctrl.error!),
+          const Expanded(
+            child: StateFeedbackView(
+              icon: Icons.history_toggle_off,
+              title: 'Sin incidentes registrados',
+              message:
+                  'Aquí aparecerán los impactos evaluados, alertas enviadas, cancelaciones y falsos positivos filtrados por el motor de detección.',
+            ),
+          ),
+        ],
       );
     }
 
     return Column(
       children: [
+        if (ctrl.error != null) _HistoryErrorBanner(message: ctrl.error!),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
           child: Row(
@@ -98,6 +114,48 @@ class HistoryScreen extends StatelessWidget {
     if (confirmed == true) {
       await ctrl.clearAll();
     }
+  }
+}
+
+class _HistoryErrorBanner extends StatelessWidget {
+  const _HistoryErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.warningAmber.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppTheme.warningAmber.withValues(alpha: 0.4),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: AppTheme.warningAmber,
+              size: 18,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

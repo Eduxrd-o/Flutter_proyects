@@ -8,22 +8,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+class _SpyHttpClient extends http.BaseClient {
+  _SpyHttpClient(this._inner);
+
+  final http.Client _inner;
+  bool closed = false;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      _inner.send(request);
+
+  @override
+  void close() {
+    closed = true;
+    _inner.close();
+  }
+}
+
 void main() {
   group('NominatimGeocodingService', () {
-    test('parses structured address cleanly', () async {
+    test('parses structured address cleanly and decodes UTF-8 tildes and ñ without charset header', () async {
       final client = MockClient((request) async {
         expect(request.headers['User-Agent'], isNotEmpty);
-        return http.Response(
-          jsonEncode({
-            'address': {
-              'road': 'Carrera 7',
-              'house_number': '32-16',
-              'suburb': 'Chapinero',
-              'city': 'Bogotá',
-            },
-          }),
+        final rawJson = jsonEncode({
+          'address': {
+            'road': 'Avenida España',
+            'house_number': '32-16',
+            'suburb': 'Clínica España',
+            'city': 'Bogotá',
+          },
+        });
+        // Sin header charset=utf-8 para asegurar que decodifica response.bodyBytes en UTF-8.
+        return http.Response.bytes(
+          utf8.encode(rawJson),
           200,
-          headers: {'content-type': 'application/json; charset=utf-8'},
+          headers: {'content-type': 'application/json'},
         );
       });
 
@@ -33,7 +52,78 @@ void main() {
         longitude: -74.065,
       );
 
-      expect(address, 'Carrera 7 32-16, Chapinero, Bogotá');
+      expect(address, 'Avenida España 32-16, Clínica España, Bogotá');
+    });
+
+    test('handles HTTP 429 with clear rate-limit NetworkFailure', () async {
+      final client = MockClient(
+        (_) async => http.Response('Too Many Requests', 429),
+      );
+      final service = NominatimGeocodingService(client: client);
+
+      await expectLater(
+        () => service.reverseGeocode(latitude: 4.628, longitude: -74.065),
+        throwsA(
+          isA<NetworkFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('límite'),
+          ),
+        ),
+      );
+    });
+
+    test('uses short in-memory cache rounded to 3 decimals and refreshes after TTL', () async {
+      int calls = 0;
+      DateTime now = DateTime(2026, 12, 15, 12, 0, 0);
+      final client = MockClient((_) async {
+        calls++;
+        return http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'display_name': 'Clínica España #$calls',
+            }),
+          ),
+          200,
+        );
+      });
+
+      final service = NominatimGeocodingService(
+        client: client,
+        cacheTtl: const Duration(seconds: 60),
+        clock: () => now,
+      );
+
+      final first = await service.reverseGeocode(
+        latitude: 4.62811,
+        longitude: -74.06512,
+      );
+      // Coordenada muy cercana con el mismo redondeo a 3 decimales -> hit de caché.
+      final second = await service.reverseGeocode(
+        latitude: 4.62849,
+        longitude: -74.06549,
+      );
+
+      expect(calls, 1);
+      expect(first, 'Clínica España #1');
+      expect(second, 'Clínica España #1');
+
+      // Al vencer el TTL debe consultar nuevamente.
+      now = now.add(const Duration(seconds: 61));
+      final third = await service.reverseGeocode(
+        latitude: 4.62811,
+        longitude: -74.06512,
+      );
+      expect(calls, 2);
+      expect(third, 'Clínica España #2');
+    });
+
+    test('dispose does not close externally injected http.Client', () {
+      final spy = _SpyHttpClient(MockClient((_) async => http.Response('{}', 200)));
+      final service = NominatimGeocodingService(client: spy);
+      service.dispose();
+      expect(spy.closed, isFalse);
+      spy.close();
     });
 
     test('throws NetworkFailure on HTTP 500', () async {
@@ -58,42 +148,46 @@ void main() {
   });
 
   group('OverpassNearbyHealthService', () {
-    test('parses nodes and ways, sorts ascending by Haversine distance, and falls back to mirror', () async {
+    test('sends [timeout:7] and out center qt 80, decodes UTF-8, sorts ascending and falls back to mirror', () async {
       int calls = 0;
+      String? capturedQuery;
       final client = MockClient((request) async {
         calls++;
+        capturedQuery = request.bodyFields['data'];
         if (calls == 1) {
           // Simula saturación del servidor principal (HTTP 504).
           return http.Response('Gateway Timeout', 504);
         }
-        return http.Response(
-          jsonEncode({
-            'elements': [
-              {
-                'type': 'way',
-                'id': 200,
-                'center': {'lat': 4.650, 'lon': -74.080},
-                'tags': {
-                  'amenity': 'hospital',
-                  'name': 'Hospital Lejano',
-                  'emergency': 'yes',
-                },
+        final rawJson = jsonEncode({
+          'elements': [
+            {
+              'type': 'way',
+              'id': 200,
+              'center': {'lat': 4.650, 'lon': -74.080},
+              'tags': {
+                'amenity': 'hospital',
+                'name': 'Hospital Lejano',
+                'emergency': 'yes',
               },
-              {
-                'type': 'node',
-                'id': 100,
-                'lat': 4.611,
-                'lon': -74.081,
-                'tags': {
-                  'amenity': 'clinic',
-                  'name': 'Clínica Cercana',
-                  'phone': '+576011234567',
-                },
+            },
+            {
+              'type': 'node',
+              'id': 100,
+              'lat': 4.611,
+              'lon': -74.081,
+              'tags': {
+                'amenity': 'clinic',
+                'name': 'Clínica España',
+                'phone': '+576011234567',
               },
-            ],
-          }),
+            },
+          ],
+        });
+        // Sin charset=utf-8 para validar decodificación explícita de response.bodyBytes.
+        return http.Response.bytes(
+          utf8.encode(rawJson),
           200,
-          headers: {'content-type': 'application/json; charset=utf-8'},
+          headers: {'content-type': 'application/json'},
         );
       });
 
@@ -103,13 +197,108 @@ void main() {
         longitude: -74.081,
       );
 
+      expect(capturedQuery, contains('[timeout:7]'));
+      expect(capturedQuery, contains('out center qt 80;'));
       expect(calls, 2);
       expect(list.length, 2);
-      expect(list.first.name, 'Clínica Cercana');
+      expect(list.first.name, 'Clínica España');
       expect(list.first.type, HealthFacilityType.clinic);
       expect(list.last.name, 'Hospital Lejano');
       expect(list.last.isEmergency24h, isTrue);
       expect(list.first.distanceKm, lessThan(list.last.distanceKm));
+    });
+
+    test('handles HTTP 429 with clear rate-limit NetworkFailure', () async {
+      final client = MockClient(
+        (_) async => http.Response('Too Many Requests', 429),
+      );
+      final service = OverpassNearbyHealthService(client: client);
+
+      await expectLater(
+        () => service.findNearbyFacilities(latitude: 4.61, longitude: -74.08),
+        throwsA(
+          isA<NetworkFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('límite'),
+          ),
+        ),
+      );
+    });
+
+    test('uses short in-memory cache keyed by 3-decimal coordinates and radius', () async {
+      int calls = 0;
+      DateTime now = DateTime(2026, 12, 15, 12, 0, 0);
+      final client = MockClient((_) async {
+        calls++;
+        return http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'elements': [
+                {
+                  'type': 'node',
+                  'id': calls,
+                  'lat': 4.611,
+                  'lon': -74.081,
+                  'tags': {
+                    'amenity': 'clinic',
+                    'name': 'Clínica España #$calls',
+                  },
+                },
+              ],
+            }),
+          ),
+          200,
+        );
+      });
+
+      final service = OverpassNearbyHealthService(
+        client: client,
+        cacheTtl: const Duration(seconds: 60),
+        clock: () => now,
+      );
+
+      final first = await service.findNearbyFacilities(
+        latitude: 4.6101,
+        longitude: -74.0811,
+        radiusMeters: 5000,
+      );
+      // Mismo redondeo a 3 decimales y mismo radio -> no dispara HTTP.
+      final second = await service.findNearbyFacilities(
+        latitude: 4.6104,
+        longitude: -74.0814,
+        radiusMeters: 5000,
+      );
+      expect(calls, 1);
+      expect(first.first.name, 'Clínica España #1');
+      expect(second.first.name, 'Clínica España #1');
+
+      // Distinto radio -> nueva consulta HTTP.
+      final differentRadius = await service.findNearbyFacilities(
+        latitude: 4.6101,
+        longitude: -74.0811,
+        radiusMeters: 3000,
+      );
+      expect(calls, 2);
+      expect(differentRadius.first.name, 'Clínica España #2');
+
+      // Al expirar TTL para el primer radio -> nueva consulta HTTP.
+      now = now.add(const Duration(seconds: 61));
+      final afterExpiry = await service.findNearbyFacilities(
+        latitude: 4.6101,
+        longitude: -74.0811,
+        radiusMeters: 5000,
+      );
+      expect(calls, 3);
+      expect(afterExpiry.first.name, 'Clínica España #3');
+    });
+
+    test('dispose does not close externally injected http.Client', () {
+      final spy = _SpyHttpClient(MockClient((_) async => http.Response('{}', 200)));
+      final service = OverpassNearbyHealthService(client: spy);
+      service.dispose();
+      expect(spy.closed, isFalse);
+      spy.close();
     });
 
     test('throws NetworkFailure when both primary and mirror fail', () async {

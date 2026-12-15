@@ -33,11 +33,17 @@ class FlutterSecureProfileStorage implements SecureStorageService {
       }
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) {
-        return const EmergencyProfile();
+        throw const StorageFailure(
+          'Los datos del perfil seguro están dañados. Vuelve a guardar tu ficha médica.',
+        );
       }
       return EmergencyProfile.fromJson(decoded);
+    } on AppFailure {
+      rethrow;
     } catch (_) {
-      return const EmergencyProfile();
+      throw const StorageFailure(
+        'No se pudo leer el perfil cifrado desde el almacenamiento seguro del dispositivo (Keystore).',
+      );
     }
   }
 

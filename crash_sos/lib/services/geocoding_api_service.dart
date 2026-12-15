@@ -15,10 +15,27 @@ abstract class GeocodingApiService {
 
 /// Consume OpenStreetMap Nominatim para traducir coordenadas GPS a una dirección legible.
 class NominatimGeocodingService implements GeocodingApiService {
-  NominatimGeocodingService({http.Client? client})
-      : _client = client ?? http.Client();
+  NominatimGeocodingService({
+    http.Client? client,
+    this.cacheTtl = const Duration(seconds: 60),
+    DateTime Function()? clock,
+  })  : _client = client ?? http.Client(),
+        _ownsClient = client == null,
+        _clock = clock ?? DateTime.now;
+
+  static const int _maxCacheEntries = 50;
 
   final http.Client _client;
+  final bool _ownsClient;
+  final Duration cacheTtl;
+  final DateTime Function() _clock;
+  final Map<String, _GeoCacheEntry> _cache = {};
+
+  void dispose() {
+    if (_ownsClient) {
+      _client.close();
+    }
+  }
 
   @override
   Future<String?> reverseGeocode({
@@ -27,6 +44,19 @@ class NominatimGeocodingService implements GeocodingApiService {
   }) async {
     if (!GeoUtils.isValidCoordinate(latitude, longitude)) {
       throw const ValidationFailure('Las coordenadas recibidas no son válidas.');
+    }
+
+    final cacheKey =
+        '${latitude.toStringAsFixed(3)},${longitude.toStringAsFixed(3)}';
+    final now = _clock();
+    if (cacheTtl > Duration.zero) {
+      final cached = _cache[cacheKey];
+      if (cached != null) {
+        if (now.isBefore(cached.expiresAt)) {
+          return cached.address;
+        }
+        _cache.remove(cacheKey);
+      }
     }
 
     final uri = Uri.parse('${AppConfig.nominatimBaseUrl}/reverse').replace(
@@ -49,18 +79,28 @@ class NominatimGeocodingService implements GeocodingApiService {
         },
       ).timeout(AppConfig.apiTimeout);
 
+      if (response.statusCode == 429) {
+        throw const NetworkFailure(
+          'Se alcanzó el límite temporal de consultas en OpenStreetMap (HTTP 429). Intenta nuevamente en unos segundos.',
+        );
+      }
+
       if (response.statusCode != 200) {
         throw NetworkFailure(
           'Nominatim respondió con código HTTP ${response.statusCode}.',
         );
       }
 
-      final decoded = jsonDecode(response.body);
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is! Map<String, dynamic>) {
         return null;
       }
 
-      return _extractReadableAddress(decoded);
+      final resolved = _extractReadableAddress(decoded);
+      if (cacheTtl > Duration.zero) {
+        _storeInCache(cacheKey, resolved, now);
+      }
+      return resolved;
     } on AppFailure {
       rethrow;
     } on TimeoutException {
@@ -72,6 +112,16 @@ class NominatimGeocodingService implements GeocodingApiService {
         'No se pudo obtener la dirección desde OpenStreetMap. Revisa tu conexión.',
       );
     }
+  }
+
+  void _storeInCache(String key, String? address, DateTime now) {
+    if (_cache.length >= _maxCacheEntries) {
+      _cache.remove(_cache.keys.first);
+    }
+    _cache[key] = _GeoCacheEntry(
+      address: address,
+      expiresAt: now.add(cacheTtl),
+    );
   }
 
   String? _extractReadableAddress(Map<String, dynamic> data) {
@@ -118,4 +168,14 @@ class NominatimGeocodingService implements GeocodingApiService {
     }
     return null;
   }
+}
+
+class _GeoCacheEntry {
+  const _GeoCacheEntry({
+    required this.address,
+    required this.expiresAt,
+  });
+
+  final String? address;
+  final DateTime expiresAt;
 }

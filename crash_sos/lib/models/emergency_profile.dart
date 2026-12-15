@@ -1,3 +1,5 @@
+import 'package:crash_sos/models/sensitivity_profile.dart';
+
 class EmergencyContact {
   const EmergencyContact({
     required this.id,
@@ -36,6 +38,7 @@ class EmergencyProfile {
     this.medicalNotes = '',
     this.countdownSeconds = 15,
     this.contacts = const [],
+    this.preferredSensitivity = SensitivityProfile.car,
   });
 
   final String fullName;
@@ -44,6 +47,7 @@ class EmergencyProfile {
   final String medicalNotes;
   final int countdownSeconds;
   final List<EmergencyContact> contacts;
+  final SensitivityProfile preferredSensitivity;
 
   bool get hasContacts => contacts.isNotEmpty;
   EmergencyContact? get primaryContact =>
@@ -56,6 +60,7 @@ class EmergencyProfile {
     String? medicalNotes,
     int? countdownSeconds,
     List<EmergencyContact>? contacts,
+    SensitivityProfile? preferredSensitivity,
   }) {
     return EmergencyProfile(
       fullName: fullName ?? this.fullName,
@@ -64,6 +69,7 @@ class EmergencyProfile {
       medicalNotes: medicalNotes ?? this.medicalNotes,
       countdownSeconds: countdownSeconds ?? this.countdownSeconds,
       contacts: contacts ?? this.contacts,
+      preferredSensitivity: preferredSensitivity ?? this.preferredSensitivity,
     );
   }
 
@@ -74,6 +80,7 @@ class EmergencyProfile {
         'medicalNotes': medicalNotes,
         'countdownSeconds': countdownSeconds,
         'contacts': contacts.map((c) => c.toJson()).toList(),
+        'preferredSensitivity': preferredSensitivity.id,
       };
 
   factory EmergencyProfile.fromJson(Map<String, dynamic> json) {
@@ -87,6 +94,13 @@ class EmergencyProfile {
       }
     }
     final rawCountdown = (json['countdownSeconds'] as num?)?.toInt() ?? 15;
+    final rawSensitivity = json['preferredSensitivity'] as String?;
+    final sensitivity = rawSensitivity == null
+        ? SensitivityProfile.car
+        : SensitivityProfile.values.firstWhere(
+            (p) => p.id == rawSensitivity,
+            orElse: () => SensitivityProfile.car,
+          );
     return EmergencyProfile(
       fullName: (json['fullName'] as String?) ?? '',
       bloodType: (json['bloodType'] as String?) ?? 'No especificado',
@@ -94,6 +108,7 @@ class EmergencyProfile {
       medicalNotes: (json['medicalNotes'] as String?) ?? '',
       countdownSeconds: rawCountdown.clamp(10, 30),
       contacts: parsedContacts,
+      preferredSensitivity: sensitivity,
     );
   }
 }
