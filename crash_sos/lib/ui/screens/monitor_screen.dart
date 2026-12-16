@@ -19,11 +19,79 @@ class MonitorScreen extends StatefulWidget {
 
 class _MonitorScreenState extends State<MonitorScreen> {
   final ScrollController _scrollController = ScrollController();
+  bool _isShowingLocationDialog = false;
 
   @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _maybeShowLocationWarningDialog(MonitorController monitor) {
+    final failure = monitor.unacknowledgedLocationWarning;
+    if (failure == null || _isShowingLocationDialog) return;
+    monitor.acknowledgeLocationWarning();
+    _isShowingLocationDialog = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) {
+        _isShowingLocationDialog = false;
+        return;
+      }
+      final isGpsDisabled = failure is LocationDisabledFailure;
+      try {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Row(
+              children: [
+                Icon(
+                  isGpsDisabled ? Icons.gps_off : Icons.location_off_outlined,
+                  color: AppTheme.warningAmber,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    isGpsDisabled
+                        ? 'Ubicación desactivada'
+                        : 'Permiso de ubicación requerido',
+                  ),
+                ),
+              ],
+            ),
+            content: Text(
+              'El escudo inercial (acelerómetro y giroscopio) ya está activo y detectando impactos, '
+              'pero sin GPS las alertas SOS no incluirán tus coordenadas ni el hospital más cercano.\n\n'
+              '${failure.message}',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Continuar solo con sensores'),
+              ),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  if (isGpsDisabled) {
+                    monitor.openLocationSettings();
+                  } else {
+                    monitor.openAppSettings();
+                  }
+                },
+                icon: Icon(
+                  isGpsDisabled ? Icons.location_on : Icons.settings,
+                  size: 18,
+                ),
+                label: Text(
+                  isGpsDisabled ? 'Activar ubicación' : 'Abrir ajustes',
+                ),
+              ),
+            ],
+          ),
+        );
+      } finally {
+        _isShowingLocationDialog = false;
+      }
+    });
   }
 
   void _scrollToTop() {
@@ -47,6 +115,7 @@ class _MonitorScreenState extends State<MonitorScreen> {
     final monitor = context.watch<MonitorController>();
     final profileCtrl = context.watch<ProfileController>();
     final theme = Theme.of(context);
+    _maybeShowLocationWarningDialog(monitor);
 
     final bool isActive = monitor.isMonitoring;
     final AppFailure? locationPrecheckFailure = monitor.locationPrecheckFailure;
@@ -292,15 +361,34 @@ class _MonitorScreenState extends State<MonitorScreen> {
                           backgroundColor: isActive
                               ? theme.colorScheme.secondary
                               : AppTheme.safeGreen,
+                          disabledBackgroundColor:
+                              (isActive
+                                      ? theme.colorScheme.secondary
+                                      : AppTheme.safeGreen)
+                                  .withValues(alpha: 0.65),
+                          disabledForegroundColor: Colors.white,
                         ),
-                        onPressed: monitor.toggleMonitoring,
-                        icon: Icon(
-                          isActive
-                              ? Icons.pause_circle_outline
-                              : Icons.play_arrow_rounded,
-                        ),
+                        onPressed: monitor.isTogglingMonitor
+                            ? null
+                            : monitor.toggleMonitoring,
+                        icon: monitor.isTogglingMonitor
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(
+                                isActive
+                                    ? Icons.pause_circle_outline
+                                    : Icons.play_arrow_rounded,
+                              ),
                         label: Text(
-                          isActive ? 'Pausar escudo' : 'Activar escudo',
+                          monitor.isTogglingMonitor
+                              ? (isActive ? 'Pausando...' : 'Activando...')
+                              : (isActive ? 'Pausar escudo' : 'Activar escudo'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -404,9 +492,9 @@ class _MonitorScreenState extends State<MonitorScreen> {
             ),
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             children: [
-              const Text(
+              Text(
                 'Cada escenario ejecuta la regla de negocio real (pico G + giroscopio + ventana post-impacto de 2.5 s).',
-                style: TextStyle(fontSize: 12),
+                style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
               SizedBox(

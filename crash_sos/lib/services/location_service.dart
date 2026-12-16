@@ -57,7 +57,7 @@ class GeolocatorLocationService implements LocationService {
           accuracy: LocationAccuracy.high,
           timeLimit: AppConfig.locationTimeout,
         ),
-      );
+      ).timeout(AppConfig.locationTimeout + const Duration(seconds: 2));
       return _positionToSnapshot(position);
     } on TimeoutException {
       return _fallbackToLastKnown();
@@ -95,14 +95,17 @@ class GeolocatorLocationService implements LocationService {
 
   Future<LocationSnapshot> _fallbackToLastKnown() async {
     try {
-      final lastKnown = await Geolocator.getLastKnownPosition();
+      final lastKnown = await Geolocator.getLastKnownPosition().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () => null,
+      );
       if (lastKnown != null) {
         return _positionToSnapshot(lastKnown, isCached: true);
       }
     } catch (_) {
-      // Si falla la consulta de última posición conocida, se reporta fallo de red/señal.
+      // Si falla la consulta de última posición conocida, se reporta tiempo agotado de GPS.
     }
-    throw const NetworkFailure(
+    throw const TimeoutFailure(
       'No se pudo fijar la señal GPS a tiempo. Intenta en un lugar más despejado.',
     );
   }

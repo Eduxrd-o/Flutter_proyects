@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:crash_sos/core/config/app_config.dart';
 import 'package:crash_sos/core/errors/app_failure.dart';
@@ -16,7 +18,8 @@ abstract class NearbyHealthApiService {
 }
 
 /// Consulta centros de salud (hospitales, clínicas, consultorios) en OpenStreetMap
-/// mediante Overpass API con conmutación automática a servidor espejo.
+/// mediante Overpass API con conmutación automática a servidor espejo y
+/// respaldo por búsqueda de Nominatim si los servidores de Overpass están ocupados.
 class OverpassNearbyHealthService implements NearbyHealthApiService {
   OverpassNearbyHealthService({
     http.Client? client,
@@ -67,7 +70,7 @@ class OverpassNearbyHealthService implements NearbyHealthApiService {
 
     final query =
         '''
-[out:json][timeout:7];
+[out:json][timeout:10];
 (
   nwr["amenity"~"^(hospital|clinic|doctors)\$"](around:$radiusMeters,${latitude.toStringAsFixed(6)},${longitude.toStringAsFixed(6)});
 );
@@ -96,23 +99,44 @@ out center qt 80;
             .timeout(AppConfig.apiTimeout);
 
         if (response.statusCode == 429) {
-          lastFailure = const NetworkFailure(
-            'Se alcanzó el límite temporal de consultas en OpenStreetMap (HTTP 429). Intenta nuevamente en unos segundos.',
+          lastFailure = const ServiceUnavailableFailure(
+            'El servicio público de OpenStreetMap alcanzó su límite temporal (HTTP 429) y está ocupado. Intenta nuevamente en unos segundos.',
+          );
+          continue;
+        }
+
+        if (response.statusCode == 502 ||
+            response.statusCode == 503 ||
+            response.statusCode == 504 ||
+            response.statusCode >= 500) {
+          lastFailure = ServiceUnavailableFailure(
+            'El servicio público de OpenStreetMap está temporalmente ocupado (HTTP ${response.statusCode}). Intenta nuevamente en unos segundos.',
           );
           continue;
         }
 
         if (response.statusCode != 200) {
-          lastFailure = NetworkFailure(
-            'El servicio de mapas médicos respondió con estado HTTP ${response.statusCode}.',
+          lastFailure = ServiceUnavailableFailure(
+            'El servicio de mapas médicos respondió con estado HTTP ${response.statusCode}. Intenta nuevamente en unos segundos.',
           );
           continue;
         }
 
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
         if (decoded is! Map<String, dynamic>) {
-          lastFailure = const NetworkFailure(
-            'La respuesta de centros médicos tiene un formato inesperado.',
+          lastFailure = const ServiceUnavailableFailure(
+            'El servicio público de OpenStreetMap devolvió una respuesta inesperada. Intenta nuevamente en unos segundos.',
+          );
+          continue;
+        }
+
+        final remark = decoded['remark']?.toString().toLowerCase() ?? '';
+        final elements = decoded['elements'];
+        if (remark.isNotEmpty &&
+            (remark.contains('timed out') || remark.contains('error')) &&
+            (elements is! List || elements.isEmpty)) {
+          lastFailure = const TimeoutFailure(
+            'El servicio público de OpenStreetMap tardó demasiado en responder. Intenta nuevamente en unos segundos.',
           );
           continue;
         }
@@ -128,17 +152,223 @@ out center qt 80;
         return parsed;
       } on TimeoutException {
         lastFailure = const TimeoutFailure(
-          'El servicio de centros de salud tardó demasiado en responder.',
+          'El servicio público de OpenStreetMap tardó demasiado en responder. Intenta nuevamente en unos segundos.',
+        );
+      } on SocketException {
+        lastFailure = const NetworkFailure(
+          'Sin conexión a internet para consultar hospitales cercanos. Verifica tu red e intenta nuevamente.',
+        );
+      } on http.ClientException {
+        lastFailure = const NetworkFailure(
+          'Sin conexión a internet para consultar hospitales cercanos. Verifica tu red e intenta nuevamente.',
+        );
+      } on FormatException {
+        lastFailure = const ServiceUnavailableFailure(
+          'El servicio público de OpenStreetMap devolvió una respuesta incompleta. Intenta nuevamente en unos segundos.',
         );
       } catch (_) {
         lastFailure = const NetworkFailure(
-          'Sin conexión para consultar hospitales cercanos. Verifica tu red.',
+          'No se pudo conectar con el servicio de mapas médicos. Verifica tu conexión a internet e intenta nuevamente.',
         );
       }
     }
 
+    // Respaldo automático con Nominatim Search si todos los mirrors de Overpass fallan o expiran.
+    final nominatimFacilities = await _searchWithNominatimFallback(
+      latitude: latitude,
+      longitude: longitude,
+      radiusMeters: radiusMeters,
+    );
+    if (nominatimFacilities != null && nominatimFacilities.isNotEmpty) {
+      if (cacheTtl > Duration.zero) {
+        _storeInCache(cacheKey, nominatimFacilities, now);
+      }
+      return nominatimFacilities;
+    }
+
     throw lastFailure ??
-        const NetworkFailure('No fue posible consultar hospitales cercanos.');
+        const ServiceUnavailableFailure(
+          'El servicio público de OpenStreetMap está temporalmente ocupado. Intenta nuevamente en unos segundos.',
+        );
+  }
+
+  Future<List<HealthFacility>?> _searchWithNominatimFallback({
+    required double latitude,
+    required double longitude,
+    required int radiusMeters,
+  }) async {
+    final latDelta = radiusMeters / 111320.0;
+    final cosLat = math.cos(latitude * math.pi / 180.0).abs().clamp(0.1, 1.0);
+    final lonDelta = radiusMeters / (111320.0 * cosLat);
+
+    final minLon = (longitude - lonDelta).clamp(-180.0, 180.0);
+    final maxLon = (longitude + lonDelta).clamp(-180.0, 180.0);
+    final minLat = (latitude - latDelta).clamp(-90.0, 90.0);
+    final maxLat = (latitude + latDelta).clamp(-90.0, 90.0);
+
+    final viewbox =
+        '${minLon.toStringAsFixed(6)},${maxLat.toStringAsFixed(6)},${maxLon.toStringAsFixed(6)},${minLat.toStringAsFixed(6)}';
+
+    final uri = Uri.parse('${AppConfig.nominatimBaseUrl}/search').replace(
+      queryParameters: {
+        'format': 'jsonv2',
+        'q': 'hospital',
+        'viewbox': viewbox,
+        'bounded': '1',
+        'limit': '15',
+        'addressdetails': '1',
+        'extratags': '1',
+        'accept-language': 'es',
+      },
+    );
+
+    try {
+      final response = await _client
+          .get(
+            uri,
+            headers: const {
+              'User-Agent': AppConfig.userAgent,
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(AppConfig.apiTimeout);
+
+      if (response.statusCode != 200) {
+        return null;
+      }
+
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is! List) {
+        return null;
+      }
+
+      return _parseNominatimFacilities(
+        items: decoded,
+        originLat: latitude,
+        originLon: longitude,
+        radiusMeters: radiusMeters,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<HealthFacility> _parseNominatimFacilities({
+    required List<dynamic> items,
+    required double originLat,
+    required double originLon,
+    required int radiusMeters,
+  }) {
+    final facilities = <HealthFacility>[];
+    final seenKeys = <String>{};
+    final maxDistanceKm = (radiusMeters / 1000.0) * 1.5;
+
+    for (final item in items) {
+      if (item is! Map<String, dynamic>) continue;
+
+      final lat = double.tryParse(item['lat']?.toString() ?? '');
+      final lon = double.tryParse(item['lon']?.toString() ?? '');
+      if (lat == null || lon == null || !GeoUtils.isValidCoordinate(lat, lon)) {
+        continue;
+      }
+
+      final rawName = item['name']?.toString().trim();
+      final displayName = item['display_name']?.toString().trim() ?? '';
+      final fallbackName = displayName.isNotEmpty
+          ? displayName.split(',').first.trim()
+          : '';
+      final name = (rawName != null && rawName.isNotEmpty)
+          ? rawName
+          : fallbackName;
+      if (name.isEmpty) continue;
+
+      final distanceKm = GeoUtils.distanceKm(
+        startLat: originLat,
+        startLon: originLon,
+        endLat: lat,
+        endLon: lon,
+      );
+      if (distanceKm > maxDistanceKm) continue;
+
+      final dedupKey =
+          '${name.toLowerCase()}_${lat.toStringAsFixed(3)}_${lon.toStringAsFixed(3)}';
+      if (seenKeys.contains(dedupKey)) continue;
+      seenKeys.add(dedupKey);
+
+      final rawType = item['type']?.toString() ?? item['category']?.toString();
+      final type = HealthFacilityType.fromOsmAmenity(
+        rawType == 'hospital' || rawType == 'clinic' || rawType == 'doctors'
+            ? rawType
+            : 'hospital',
+      );
+
+      String? address;
+      final addrMap = item['address'];
+      if (addrMap is Map<String, dynamic>) {
+        final road = addrMap['road']?.toString().trim();
+        final houseNumber = addrMap['house_number']?.toString().trim();
+        final suburb = (addrMap['suburb'] ?? addrMap['neighbourhood'])
+            ?.toString()
+            .trim();
+        final parts = <String>[
+          if (road != null && road.isNotEmpty)
+            (houseNumber != null && houseNumber.isNotEmpty
+                ? '$road $houseNumber'
+                : road),
+          if (suburb != null && suburb.isNotEmpty) suburb,
+        ];
+        if (parts.isNotEmpty) {
+          address = parts.join(', ');
+        }
+      }
+      if (address == null && displayName.contains(',')) {
+        final rest = displayName
+            .split(',')
+            .skip(1)
+            .take(2)
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .join(', ');
+        if (rest.isNotEmpty) {
+          address = rest;
+        }
+      }
+
+      String? phone;
+      bool is24h = false;
+      final extraTags = item['extratags'];
+      if (extraTags is Map<String, dynamic>) {
+        phone =
+            (extraTags['phone'] ??
+                    extraTags['contact:phone'] ??
+                    extraTags['emergency:phone'])
+                ?.toString()
+                .trim();
+        is24h =
+            extraTags['opening_hours']?.toString().contains('24/7') == true ||
+            extraTags['emergency']?.toString().toLowerCase() == 'yes';
+      }
+
+      final osmType = item['osm_type']?.toString() ?? 'nominatim';
+      final osmId = item['osm_id'] ?? item['place_id'] ?? facilities.length;
+
+      facilities.add(
+        HealthFacility(
+          id: '${osmType}_$osmId',
+          name: name,
+          type: type,
+          latitude: lat,
+          longitude: lon,
+          distanceKm: distanceKm,
+          address: address,
+          phone: (phone != null && phone.isNotEmpty) ? phone : null,
+          isEmergency24h: is24h,
+        ),
+      );
+    }
+
+    facilities.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+    return facilities.take(15).toList(growable: false);
   }
 
   void _storeInCache(

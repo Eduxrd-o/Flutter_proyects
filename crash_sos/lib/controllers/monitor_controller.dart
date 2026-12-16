@@ -74,6 +74,7 @@ class MonitorController extends ChangeNotifier {
   bool _sensorUnavailable = false;
   String? _sensorWarning;
   AppFailure? _locationPrecheckFailure;
+  bool _locationWarningAcknowledged = false;
   double? _liveSpeedMps;
   LocationSnapshot? _lastWarmLocation;
   DateTime? _lastWarmLocationAt;
@@ -107,10 +108,27 @@ class MonitorController extends ChangeNotifier {
   bool _disposed = false;
 
   bool get isMonitoring => _isMonitoring;
+  bool get isTogglingMonitor => _isTogglingMonitor;
   bool get sensorUnavailable => _sensorUnavailable;
   bool get gyroscopeAvailable => _sensorService.gyroscopeAvailable;
   String? get sensorWarning => _sensorWarning;
   AppFailure? get locationPrecheckFailure => _locationPrecheckFailure;
+  AppFailure? get unacknowledgedLocationWarning {
+    final failure = _locationPrecheckFailure;
+    if (!_isMonitoring || _locationWarningAcknowledged || failure == null) {
+      return null;
+    }
+    if (failure is LocationDisabledFailure ||
+        failure is PermissionDeniedFailure ||
+        failure is PermissionPermanentlyDeniedFailure) {
+      return failure;
+    }
+    return null;
+  }
+
+  void acknowledgeLocationWarning() {
+    _locationWarningAcknowledged = true;
+  }
   double? get liveSpeedMetersPerSecond => _liveSpeedMps;
   SensitivityProfile get sensitivityProfile => _engine.profile;
   bool get isVerifyingPostImpact =>
@@ -196,6 +214,7 @@ class MonitorController extends ChangeNotifier {
     _sensorUnavailable = false;
     _sensorWarning = null;
     _locationPrecheckFailure = null;
+    _locationWarningAcknowledged = false;
     _liveSpeedMps = null;
     _peakSessionGForce = 1.0;
     _engine.reset();
@@ -256,12 +275,24 @@ class MonitorController extends ChangeNotifier {
     _safeNotify();
   }
 
+  Future<void> _cancelSubscriptionSafely(StreamSubscription<dynamic>? sub) async {
+    if (sub == null) return;
+    try {
+      await sub.cancel().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () {},
+      );
+    } catch (_) {
+      // Evita que un stream nativo lento o fallido congele la transición del escudo.
+    }
+  }
+
   void _cancelLocationSpeedStream() {
     final locSub = _locationSpeedSub;
     _locationSpeedSub = null;
     _liveSpeedMps = null;
     if (locSub != null) {
-      unawaited(locSub.cancel());
+      unawaited(_cancelSubscriptionSafely(locSub));
     }
   }
 
@@ -358,19 +389,22 @@ class MonitorController extends ChangeNotifier {
     final locSub = _locationSpeedSub;
     _locationSpeedSub = null;
     _liveSpeedMps = null;
+    _locationPrecheckFailure = null;
+    _locationWarningAcknowledged = false;
     _isMonitoring = false;
     _engine.reset();
-    await Future.wait([
-      if (sub != null) sub.cancel(),
-      if (locSub != null) locSub.cancel(),
-    ]);
     _lastStatusFeedback = 'Monitoreo pausado por el usuario.';
     _safeNotify();
+    await Future.wait([
+      _cancelSubscriptionSafely(sub),
+      _cancelSubscriptionSafely(locSub),
+    ]);
   }
 
   Future<void> toggleMonitoring() async {
     if (_isTogglingMonitor || _disposed) return;
     _isTogglingMonitor = true;
+    _safeNotify();
     try {
       if (_isMonitoring) {
         await stopMonitoring();
@@ -379,6 +413,7 @@ class MonitorController extends ChangeNotifier {
       }
     } finally {
       _isTogglingMonitor = false;
+      _safeNotify();
     }
   }
 

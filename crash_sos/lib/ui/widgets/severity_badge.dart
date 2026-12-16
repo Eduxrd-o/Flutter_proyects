@@ -1,4 +1,3 @@
-import 'package:crash_sos/core/theme/app_theme.dart';
 import 'package:crash_sos/models/crash_assessment.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,20 +9,23 @@ class SeverityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (Color bg, Color fg, IconData icon) = switch (severity) {
+    final (Color bg, Color fg, Color border, IconData icon) = switch (severity) {
       CrashSeverity.critical => (
-        AppTheme.emergencyRed.withValues(alpha: 0.14),
-        AppTheme.emergencyRed,
+        const Color(0xFFFEE2E2),
+        const Color(0xFFB91C1C),
+        const Color(0xFFFCA5A5),
         Icons.warning_rounded,
       ),
       CrashSeverity.moderate => (
-        AppTheme.warningAmber.withValues(alpha: 0.16),
-        AppTheme.warningAmber,
+        const Color(0xFFFFEDD5),
+        const Color(0xFF9A3412),
+        const Color(0xFFFDBA74),
         Icons.report_problem_outlined,
       ),
       CrashSeverity.low => (
-        AppTheme.safeGreen.withValues(alpha: 0.14),
-        AppTheme.safeGreen,
+        const Color(0xFFDCFCE7),
+        const Color(0xFF166534),
+        const Color(0xFF86EFAC),
         Icons.check_circle_outline,
       ),
     };
@@ -33,6 +35,7 @@ class SeverityBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -44,7 +47,7 @@ class SeverityBadge extends StatelessWidget {
             style: TextStyle(
               color: fg,
               fontWeight: FontWeight.w700,
-              fontSize: 12,
+              fontSize: 12.5,
             ),
           ),
         ],

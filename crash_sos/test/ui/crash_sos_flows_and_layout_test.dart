@@ -43,6 +43,21 @@ class _ConfigurableSensorService implements SensorService {
   }
 }
 
+class _StreamSensorService implements SensorService {
+  _StreamSensorService(this._stream);
+
+  final Stream<SensorSample> _stream;
+
+  @override
+  bool get gyroscopeAvailable => true;
+
+  @override
+  ValueListenable<bool>? get gyroscopeAvailability => null;
+
+  @override
+  Stream<SensorSample> watchSensors() => _stream;
+}
+
 class _ConfigurableLocationService implements LocationService {
   _ConfigurableLocationService({
     this.failureToThrow,
@@ -425,6 +440,27 @@ void main() {
     );
 
     testWidgets(
+      'NearbyHospitalsScreen shows cloud_off busy state on ServiceUnavailableFailure instead of offline',
+      (tester) async {
+        final healthApi = _ConfigurableHealthApiService(
+          failureToThrow: const ServiceUnavailableFailure(),
+        );
+        await tester.pumpWidget(_buildApp(healthApiService: healthApi));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Hospitales'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Servicio de mapas temporalmente ocupado'),
+          findsOneWidget,
+        );
+        expect(find.byIcon(Icons.cloud_off_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.wifi_off_rounded), findsNothing);
+      },
+    );
+
+    testWidgets(
       'SosCountdownScreen degrades gracefully offline preserving GPS coordinates and ICE Medical Card',
       (tester) async {
         await tester.pumpWidget(
@@ -499,6 +535,48 @@ void main() {
           find.textContaining('sensores de movimiento no están disponibles'),
           findsWidgets,
         );
+      },
+    );
+
+    testWidgets(
+      'MonitorScreen activates inertial shield with GPS off and shows single location warning dialog',
+      (tester) async {
+        final sensorController = StreamController<SensorSample>();
+        addTearDown(sensorController.close);
+        final location = _ConfigurableLocationService(
+          failureToThrow: const LocationDisabledFailure(),
+        );
+
+        await tester.pumpWidget(
+          _buildApp(
+            sensorService: _StreamSensorService(sensorController.stream),
+            locationService: location,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Activar escudo'));
+        await tester.pumpAndSettle();
+
+        // El escudo inercial queda activo y muestra el popup de aviso GPS una sola vez.
+        expect(find.text('Pausar escudo'), findsOneWidget);
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Ubicación desactivada'), findsOneWidget);
+        expect(find.text('Continuar solo con sensores'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Activar ubicación'),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text('Continuar solo con sensores'));
+        await tester.pumpAndSettle();
+
+        // No debe reabrirse el diálogo en bucle tras descartarlo.
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('Pausar escudo'), findsOneWidget);
       },
     );
 

@@ -162,22 +162,50 @@ class _IncidentCard extends StatelessWidget {
   final IncidentRecord record;
   final String formattedDate;
 
+  (Color fg, Color bg, Color border) _outcomePalette(IncidentOutcome outcome) =>
+      switch (outcome) {
+        IncidentOutcome.dispatched => (
+          const Color(0xFFB91C1C),
+          const Color(0xFFFEE2E2),
+          const Color(0xFFFCA5A5),
+        ),
+        IncidentOutcome.cancelledByUser => (
+          const Color(0xFF166534),
+          const Color(0xFFDCFCE7),
+          const Color(0xFF86EFAC),
+        ),
+        IncidentOutcome.warningLogged => (
+          const Color(0xFF9A3412),
+          const Color(0xFFFFEDD5),
+          const Color(0xFFFDBA74),
+        ),
+        IncidentOutcome.falsePositiveFiltered => (
+          const Color(0xFF1E40AF),
+          const Color(0xFFDBEAFE),
+          const Color(0xFF93C5FD),
+        ),
+      };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final Color outcomeColor = switch (record.outcome) {
-      IncidentOutcome.dispatched => AppTheme.emergencyRed,
-      IncidentOutcome.cancelledByUser => AppTheme.safeGreen,
-      IncidentOutcome.warningLogged => AppTheme.warningAmber,
-      IncidentOutcome.falsePositiveFiltered => AppTheme.infoBlue,
-    };
+    final (outcomeFg, outcomeBg, outcomeBorder) = _outcomePalette(
+      record.outcome,
+    );
 
     return Card(
+      color: Colors.white,
+      elevation: 2,
+      shadowColor: const Color(0x1F0F172A),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppTheme.cardBorder, width: 1.2),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () => _showDetailSheet(context),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -201,18 +229,21 @@ class _IncidentCard extends StatelessWidget {
                         if (record.isSimulated)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
+                              horizontal: 9,
+                              vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: AppTheme.infoBlue.withValues(alpha: 0.12),
+                              color: const Color(0xFFDBEAFE),
                               borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFF93C5FD),
+                              ),
                             ),
                             child: const Text(
                               'Simulado',
                               style: TextStyle(
-                                color: AppTheme.infoBlue,
-                                fontSize: 11,
+                                color: Color(0xFF1E3A8A),
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -222,46 +253,79 @@ class _IncidentCard extends StatelessWidget {
                     Text(
                       formattedDate,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: AppTheme.textSecondary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                record.outcome.label,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: outcomeColor,
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: outcomeBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: outcomeBorder),
+                ),
+                child: Text(
+                  record.outcome.label,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: outcomeFg,
+                  ),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Text(
                 record.reason,
-                maxLines: 2,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppTheme.textPrimary,
+                ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(
-                    Icons.speed,
-                    size: 15,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      'Pico: ${record.peakGForce.toStringAsFixed(1)} G • '
-                      '${record.peakAngularVelocity.toStringAsFixed(1)} rad/s',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall,
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.speed,
+                      size: 16,
+                      color: AppTheme.textSecondary,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Pico: ${record.peakGForce.toStringAsFixed(1)} G • '
+                        '${record.peakAngularVelocity.toStringAsFixed(1)} rad/s',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppTheme.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -271,69 +335,140 @@ class _IncidentCard extends StatelessWidget {
   }
 
   void _showDetailSheet(BuildContext context) {
+    final (outcomeFg, outcomeBg, outcomeBorder) = _outcomePalette(
+      record.outcome,
+    );
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: Wrap(
+      backgroundColor: Colors.white,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'Detalle del Incidente',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      SeverityBadge(
+                        severity: record.severity,
+                        score: record.severityScore,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
                   spacing: 8,
                   runSpacing: 6,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      'Detalle del Incidente',
-                      style: Theme.of(ctx).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: outcomeBg,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: outcomeBorder),
+                      ),
+                      child: Text(
+                        record.outcome.label,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: outcomeFg,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
-                    SeverityBadge(
-                      severity: record.severity,
-                      score: record.severityScore,
-                    ),
+                    if (record.isSimulated)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDBEAFE),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFF93C5FD)),
+                        ),
+                        child: Text(
+                          'Simulado',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: const Color(0xFF1E3A8A),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              _DetailRow('Fecha y hora', formattedDate),
-              _DetailRow('Resultado', record.outcome.label),
-              _DetailRow(
-                'Aceleración pico',
-                '${record.peakGForce.toStringAsFixed(2)} G',
-              ),
-              _DetailRow(
-                'Velocidad angular',
-                '${record.peakAngularVelocity.toStringAsFixed(2)} rad/s',
-              ),
-              if (record.address != null)
-                _DetailRow('Dirección', record.address!),
-              if (record.hasLocation)
+                const SizedBox(height: 14),
+                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                const SizedBox(height: 14),
+                _DetailRow('Fecha y hora', formattedDate),
+                _DetailRow('Resultado', record.outcome.label),
                 _DetailRow(
-                  'Coordenadas',
-                  '${record.latitude!.toStringAsFixed(5)}, ${record.longitude!.toStringAsFixed(5)}',
+                  'Aceleración pico',
+                  '${record.peakGForce.toStringAsFixed(2)} G',
                 ),
-              if (record.nearestHospitalName != null)
-                _DetailRow('Centro cercano', record.nearestHospitalName!),
-              const SizedBox(height: 8),
-              Text(
-                'Evaluación del motor:',
-                style: Theme.of(ctx).textTheme.labelMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 4),
-              Text(record.reason),
-            ],
+                _DetailRow(
+                  'Velocidad angular',
+                  '${record.peakAngularVelocity.toStringAsFixed(2)} rad/s',
+                ),
+                if (record.address != null)
+                  _DetailRow('Dirección', record.address!),
+                if (record.hasLocation)
+                  _DetailRow(
+                    'Coordenadas',
+                    '${record.latitude!.toStringAsFixed(5)}, ${record.longitude!.toStringAsFixed(5)}',
+                  ),
+                if (record.nearestHospitalName != null)
+                  _DetailRow('Centro cercano', record.nearestHospitalName!),
+                const SizedBox(height: 10),
+                Text(
+                  'Evaluación del motor:',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.cardBorder),
+                  ),
+                  child: Text(
+                    record.reason,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -346,19 +481,33 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 130,
+          Expanded(
+            flex: 4,
             child: Text(
               label,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textSecondary,
+              ),
             ),
           ),
-          Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 6,
+            child: Text(
+              value,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+          ),
         ],
       ),
     );

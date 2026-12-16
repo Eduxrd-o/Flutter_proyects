@@ -159,6 +159,17 @@ class NearbyHospitalsScreen extends StatelessWidget {
             onPrimaryAction: ctrl.refresh,
           );
         }
+        if (failure is ServiceUnavailableFailure) {
+          return StateFeedbackView(
+            icon: Icons.cloud_off_rounded,
+            iconColor: AppTheme.warningAmber,
+            title: 'Servicio de mapas temporalmente ocupado',
+            message: failure.message,
+            primaryActionLabel: 'Reintentar',
+            primaryActionIcon: Icons.refresh,
+            onPrimaryAction: ctrl.refresh,
+          );
+        }
         if (failure is ValidationFailure) {
           return StateFeedbackView(
             icon: Icons.error_outline_rounded,
@@ -285,18 +296,19 @@ class _FacilityCard extends StatelessWidget {
                 if (facility.isEmergency24h)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
+                      horizontal: 9,
+                      vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.emergencyRed.withValues(alpha: 0.12),
+                      color: const Color(0xFFFEE2E2),
                       borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFCA5A5)),
                     ),
                     child: const Text(
                       'Urgencias',
                       style: TextStyle(
-                        color: AppTheme.emergencyRed,
-                        fontSize: 11,
+                        color: Color(0xFFB91C1C),
+                        fontSize: 12.5,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -316,7 +328,11 @@ class _FacilityCard extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.directions, size: 18),
-                    label: const Text('Cómo llegar'),
+                    label: const Text(
+                      'Cómo llegar',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
                 if (facility.phone != null && facility.phone!.isNotEmpty) ...[
@@ -330,7 +346,11 @@ class _FacilityCard extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.call, size: 18),
-                    label: const Text('Llamar'),
+                    label: const Text(
+                      'Llamar',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ],

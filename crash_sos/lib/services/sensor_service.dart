@@ -55,6 +55,18 @@ class DeviceSensorService implements SensorService {
     double lastGy = 0.0;
     double lastGz = 0.0;
 
+    Future<void> awaitCancelSafely(Future<void>? cancelFuture) async {
+      if (cancelFuture == null) return;
+      try {
+        await cancelFuture.timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
+      } catch (_) {
+        // Ignora errores de cancelación de canales nativos de sensores.
+      }
+    }
+
     Future<void> cleanup({bool closeController = false}) async {
       if (isCleaningUp) return;
       isCleaningUp = true;
@@ -64,10 +76,19 @@ class DeviceSensorService implements SensorService {
       final gFuture = gyroSub?.cancel();
       accelSub = null;
       gyroSub = null;
-      if (aFuture != null) await aFuture;
-      if (gFuture != null) await gFuture;
+      await Future.wait([
+        awaitCancelSafely(aFuture),
+        awaitCancelSafely(gFuture),
+      ]);
       if (closeController && !controller.isClosed) {
-        await controller.close();
+        try {
+          await controller.close().timeout(
+            const Duration(seconds: 1),
+            onTimeout: () {},
+          );
+        } catch (_) {
+          // Evita bloqueos si el controlador ya estaba cerrándose.
+        }
       }
     }
 

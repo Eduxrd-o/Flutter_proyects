@@ -769,5 +769,63 @@ void main() {
       await monitor.cancelActiveAlert();
       expect(monitor.alertContextFailure, isNull);
     });
+
+    test('hanging native stream cancel times out cleanly without freezing toggleMonitoring', () async {
+      final profileController = ProfileController(
+        storage: _MemoryProfileStorage(_profileWithContact),
+      );
+      await profileController.load();
+      final historyController = HistoryController(
+        storage: _MemoryHistoryStorage(),
+      );
+      await historyController.load();
+
+      final hangingCancelCompleter = Completer<void>();
+      final controllers = <StreamController<SensorSample>>[];
+      addTearDown(() async {
+        if (!hangingCancelCompleter.isCompleted) {
+          hangingCancelCompleter.complete();
+        }
+        for (final c in controllers) {
+          if (!c.isClosed) await c.close();
+        }
+      });
+
+      final monitor = MonitorController(
+        sensorService: _ConfigurableSensorService(
+          streamFactory: () {
+            final c = StreamController<SensorSample>(
+              onCancel: () => hangingCancelCompleter.future,
+            );
+            controllers.add(c);
+            return c.stream;
+          },
+        ),
+        locationService: _QueuedLocationService([
+          () async => throw const LocationDisabledFailure(),
+        ]),
+        geocodingService: _StubGeocodingService(),
+        healthApiService: _StubHealthApiService(),
+        dispatchService: _ConfigurableDispatchService(),
+        alertFeedbackService: const NoOpAlertFeedbackService(),
+        profileController: profileController,
+        historyController: historyController,
+      );
+      addTearDown(monitor.dispose);
+
+      await monitor.toggleMonitoring();
+      expect(monitor.isMonitoring, isTrue);
+      expect(monitor.isTogglingMonitor, isFalse);
+
+      // Pausar aunque el stream nativo nunca complete su cancel(): debe liberarse en <= 3s.
+      await monitor.toggleMonitoring().timeout(const Duration(seconds: 4));
+      expect(monitor.isMonitoring, isFalse);
+      expect(monitor.isTogglingMonitor, isFalse);
+
+      // Puede reactivar el escudo sin quedar congelado.
+      await monitor.toggleMonitoring();
+      expect(monitor.isMonitoring, isTrue);
+      expect(monitor.isTogglingMonitor, isFalse);
+    });
   });
 }

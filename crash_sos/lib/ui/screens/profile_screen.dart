@@ -66,14 +66,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: AppTheme.safeGreen.withValues(alpha: 0.3),
             ),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.lock_outline, color: AppTheme.safeGreen),
-              SizedBox(width: 10),
+              const Icon(Icons.lock_outline, color: AppTheme.safeGreen),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Tus datos médicos y contactos se almacenan cifrados localmente (Android Keystore) y solo se comparten cuando activas una alerta SOS.',
-                  style: TextStyle(fontSize: 12),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppTheme.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -159,41 +161,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppTheme.emergencyRed,
                         ),
                       ),
-                      title: Row(
+                      title: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Flexible(
-                            child: Text(
-                              contact.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
+                          Text(
+                            contact.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (index == 0) ...[
-                            const SizedBox(width: 6),
+                          if (index == 0)
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
+                                horizontal: 8,
+                                vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: AppTheme.safeGreen.withValues(
-                                  alpha: 0.14,
-                                ),
+                                color: const Color(0xFFDCFCE7),
                                 borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFF86EFAC),
+                                ),
                               ),
                               child: const Text(
                                 'Principal',
                                 style: TextStyle(
-                                  color: AppTheme.safeGreen,
-                                  fontSize: 11,
+                                  color: Color(0xFF166534),
+                                  fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
-                          ],
                         ],
                       ),
                       subtitle: Text(

@@ -22,6 +22,13 @@ class TimeoutFailure extends NetworkFailure {
   ]);
 }
 
+class ServiceUnavailableFailure extends NetworkFailure {
+  const ServiceUnavailableFailure([
+    super.message =
+        'El servicio público de OpenStreetMap está temporalmente ocupado. Intenta nuevamente en unos segundos.',
+  ]);
+}
+
 class PermissionDeniedFailure extends AppFailure {
   const PermissionDeniedFailure([
     super.message = 'Se requiere permiso de ubicación para obtener tus coordenadas y buscar hospitales cercanos.',

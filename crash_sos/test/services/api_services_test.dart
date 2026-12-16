@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:crash_sos/core/config/app_config.dart';
 import 'package:crash_sos/core/errors/app_failure.dart';
 import 'package:crash_sos/models/health_facility.dart';
 import 'package:crash_sos/services/geocoding_api_service.dart';
@@ -146,13 +149,13 @@ void main() {
   });
 
   group('OverpassNearbyHealthService', () {
-    test('sends [timeout:7] and out center qt 80, decodes UTF-8, sorts ascending and falls back to mirror', () async {
-      int calls = 0;
+    test('sends [timeout:10] and out center qt 80, decodes UTF-8, sorts ascending and falls back to private.coffee mirror', () async {
+      final requestedHosts = <String>[];
       String? capturedQuery;
       final client = MockClient((request) async {
-        calls++;
+        requestedHosts.add(request.url.toString());
         capturedQuery = request.bodyFields['data'];
-        if (calls == 1) {
+        if (requestedHosts.length == 1) {
           // Simula saturación del servidor principal (HTTP 504).
           return http.Response('Gateway Timeout', 504);
         }
@@ -195,9 +198,13 @@ void main() {
         longitude: -74.081,
       );
 
-      expect(capturedQuery, contains('[timeout:7]'));
+      expect(capturedQuery, contains('[timeout:10]'));
       expect(capturedQuery, contains('out center qt 80;'));
-      expect(calls, 2);
+      expect(requestedHosts, [
+        AppConfig.overpassPrimaryUrl,
+        AppConfig.overpassMirrorUrl,
+      ]);
+      expect(AppConfig.overpassMirrorUrl, contains('overpass.private.coffee'));
       expect(list.length, 2);
       expect(list.first.name, 'Clínica España');
       expect(list.first.type, HealthFacilityType.clinic);
@@ -206,7 +213,97 @@ void main() {
       expect(list.first.distanceKm, lessThan(list.last.distanceKm));
     });
 
-    test('handles HTTP 429 with clear rate-limit NetworkFailure', () async {
+    test('returns empty list on HTTP 200 with elements: [] without triggering network error or fallback', () async {
+      int calls = 0;
+      final client = MockClient((request) async {
+        calls++;
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({'elements': const <Object>[]})),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final service = OverpassNearbyHealthService(client: client);
+      final list = await service.findNearbyFacilities(
+        latitude: 4.610,
+        longitude: -74.081,
+      );
+
+      expect(calls, 1);
+      expect(list, isEmpty);
+    });
+
+    test('falls back to Nominatim Search when all Overpass mirrors fail and sorts by Haversine distance', () async {
+      final requestedUris = <Uri>[];
+      final client = MockClient((request) async {
+        requestedUris.add(request.url);
+        if (request.url.path.contains('interpreter')) {
+          return http.Response('Gateway Timeout', 504);
+        }
+        expect(request.url.path, '/search');
+        expect(request.url.queryParameters['format'], 'jsonv2');
+        expect(request.url.queryParameters['q'], 'hospital');
+        expect(request.url.queryParameters['bounded'], '1');
+        expect(request.url.queryParameters['viewbox'], isNotEmpty);
+
+        final nominatimJson = jsonEncode([
+          {
+            'place_id': 901,
+            'osm_type': 'way',
+            'osm_id': 5001,
+            'lat': '4.6300',
+            'lon': '-74.0810',
+            'name': 'Hospital Regional Norte',
+            'category': 'amenity',
+            'type': 'hospital',
+            'display_name': 'Hospital Regional Norte, Calle 45, Bogotá',
+            'address': {'road': 'Calle 45', 'suburb': 'Chapinero'},
+            'extratags': {'emergency': 'yes', 'phone': '+576015550000'},
+          },
+          {
+            'place_id': 902,
+            'osm_type': 'node',
+            'osm_id': 5002,
+            'lat': '4.6120',
+            'lon': '-74.0812',
+            'name': 'Clínica Central Urgencias',
+            'category': 'amenity',
+            'type': 'clinic',
+            'display_name': 'Clínica Central Urgencias, Carrera 10, Bogotá',
+          },
+          {
+            // Entrada sin coordenadas válidas debe ignorarse.
+            'place_id': 903,
+            'lat': 'invalid',
+            'lon': '-74.08',
+            'name': 'Registro Inválido',
+          },
+        ]);
+        return http.Response.bytes(
+          utf8.encode(nominatimJson),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final service = OverpassNearbyHealthService(client: client);
+      final list = await service.findNearbyFacilities(
+        latitude: 4.610,
+        longitude: -74.081,
+      );
+
+      expect(requestedUris.length, 3);
+      expect(list.length, 2);
+      expect(list.first.name, 'Clínica Central Urgencias');
+      expect(list.first.type, HealthFacilityType.clinic);
+      expect(list.last.name, 'Hospital Regional Norte');
+      expect(list.last.isEmergency24h, isTrue);
+      expect(list.last.phone, '+576015550000');
+      expect(list.first.distanceKm, lessThan(list.last.distanceKm));
+    });
+
+    test('handles HTTP 429 with ServiceUnavailableFailure mentioning límite (not offline)', () async {
       final client = MockClient(
         (_) async => http.Response('Too Many Requests', 429),
       );
@@ -215,12 +312,48 @@ void main() {
       await expectLater(
         () => service.findNearbyFacilities(latitude: 4.61, longitude: -74.08),
         throwsA(
-          isA<NetworkFailure>().having(
-            (e) => e.message,
-            'message',
-            contains('límite'),
-          ),
+          isA<ServiceUnavailableFailure>()
+              .having((e) => e.message, 'message', contains('límite'))
+              .having(
+                (e) => e.message,
+                'not offline',
+                isNot(contains('Sin conexión a internet')),
+              ),
         ),
+      );
+    });
+
+    test('differentiates SocketException (offline) vs TimeoutException vs HTTP 503 busy', () async {
+      final offlineService = OverpassNearbyHealthService(
+        client: MockClient(
+          (_) async => throw const SocketException('No route to host'),
+        ),
+      );
+      await expectLater(
+        () => offlineService.findNearbyFacilities(
+          latitude: 4.61,
+          longitude: -74.08,
+        ),
+        throwsA(
+          isA<NetworkFailure>()
+              .having((e) => e, 'not busy', isNot(isA<ServiceUnavailableFailure>()))
+              .having(
+                (e) => e.message,
+                'message',
+                contains('Sin conexión a internet'),
+              ),
+        ),
+      );
+
+      final timeoutService = OverpassNearbyHealthService(
+        client: MockClient((_) async => throw TimeoutException('slow')),
+      );
+      await expectLater(
+        () => timeoutService.findNearbyFacilities(
+          latitude: 4.61,
+          longitude: -74.08,
+        ),
+        throwsA(isA<TimeoutFailure>()),
       );
     });
 
@@ -304,13 +437,19 @@ void main() {
       spy.close();
     });
 
-    test('throws NetworkFailure when both primary and mirror fail', () async {
+    test('throws ServiceUnavailableFailure when both primary, mirror and fallback return 503', () async {
       final client = MockClient((_) async => http.Response('down', 503));
       final service = OverpassNearbyHealthService(client: client);
 
       expect(
         () => service.findNearbyFacilities(latitude: 4.61, longitude: -74.08),
-        throwsA(isA<NetworkFailure>()),
+        throwsA(
+          isA<ServiceUnavailableFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('temporalmente ocupado'),
+          ),
+        ),
       );
     });
   });

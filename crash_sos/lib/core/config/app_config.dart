@@ -23,10 +23,10 @@ class AppConfig {
 
   static const String overpassMirrorUrl = String.fromEnvironment(
     'OVERPASS_MIRROR_URL',
-    defaultValue: 'https://overpass.kumi.systems/api/interpreter',
+    defaultValue: 'https://overpass.private.coffee/api/interpreter',
   );
 
-  static const Duration apiTimeout = Duration(seconds: 9);
+  static const Duration apiTimeout = Duration(seconds: 12);
   static const Duration locationTimeout = Duration(seconds: 8);
   static const int nearbySearchRadiusMeters = 5000;
   static const int maxHistoryItems = 50;
