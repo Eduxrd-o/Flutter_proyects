@@ -170,9 +170,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             contact.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           if (index == 0)
                             Container(

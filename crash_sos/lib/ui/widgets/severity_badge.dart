@@ -9,7 +9,12 @@ class SeverityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (Color bg, Color fg, Color border, IconData icon) = switch (severity) {
+    final (
+      Color bg,
+      Color fg,
+      Color border,
+      IconData icon,
+    ) = switch (severity) {
       CrashSeverity.critical => (
         const Color(0xFFFEE2E2),
         const Color(0xFFB91C1C),

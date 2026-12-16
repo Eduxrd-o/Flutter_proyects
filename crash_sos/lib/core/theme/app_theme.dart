@@ -115,10 +115,7 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -163,9 +160,7 @@ class AppTheme {
           fontWeight: FontWeight.w800,
           color: textPrimary,
         ),
-        contentTextStyle: textTheme.bodyMedium?.copyWith(
-          color: textPrimary,
-        ),
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: textPrimary),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: Colors.white,

@@ -336,7 +336,11 @@ void main() {
         ),
         throwsA(
           isA<NetworkFailure>()
-              .having((e) => e, 'not busy', isNot(isA<ServiceUnavailableFailure>()))
+              .having(
+                (e) => e,
+                'not busy',
+                isNot(isA<ServiceUnavailableFailure>()),
+              )
               .having(
                 (e) => e.message,
                 'message',

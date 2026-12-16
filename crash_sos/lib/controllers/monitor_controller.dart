@@ -129,6 +129,7 @@ class MonitorController extends ChangeNotifier {
   void acknowledgeLocationWarning() {
     _locationWarningAcknowledged = true;
   }
+
   double? get liveSpeedMetersPerSecond => _liveSpeedMps;
   SensitivityProfile get sensitivityProfile => _engine.profile;
   bool get isVerifyingPostImpact =>
@@ -275,13 +276,12 @@ class MonitorController extends ChangeNotifier {
     _safeNotify();
   }
 
-  Future<void> _cancelSubscriptionSafely(StreamSubscription<dynamic>? sub) async {
+  Future<void> _cancelSubscriptionSafely(
+    StreamSubscription<dynamic>? sub,
+  ) async {
     if (sub == null) return;
     try {
-      await sub.cancel().timeout(
-        const Duration(seconds: 2),
-        onTimeout: () {},
-      );
+      await sub.cancel().timeout(const Duration(seconds: 2), onTimeout: () {});
     } catch (_) {
       // Evita que un stream nativo lento o fallido congele la transición del escudo.
     }

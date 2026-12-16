@@ -24,8 +24,7 @@ class TimeoutFailure extends NetworkFailure {
 
 class ServiceUnavailableFailure extends NetworkFailure {
   const ServiceUnavailableFailure([
-    super.message =
-        'El servicio público de OpenStreetMap está temporalmente ocupado. Intenta nuevamente en unos segundos.',
+    super.message = 'El servicio público de OpenStreetMap está temporalmente ocupado. Intenta nuevamente en unos segundos.',
   ]);
 }
 
