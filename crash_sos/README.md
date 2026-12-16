@@ -1,6 +1,6 @@
 # Crash SOS || `SEMANA 11 - CLASE 21 (10|12|2026)`
 
-> **Crash SOS** es una aplicación móvil multi-sensor en **Flutter y Dart** orientada a la detección temprana de impactos, colisiones de tránsito y caídas severas mediante **acelerómetro**, **giroscopio** y **GPS**, integrando una ventana de verificación post-impacto anti-falsos positivos, cuenta regresiva con alarma nativa y asistencia SOS con geolocalización, ficha médica ICE y búsqueda de centros de salud cercanos vía **OpenStreetMap**.
+Aplicación móvil multi-sensor en **Flutter y Dart** para detectar impactos, colisiones y caídas severas mediante acelerómetro, giroscopio y GPS. Incluye verificación post-impacto, cuenta regresiva con alarma nativa, ficha médica ICE y búsqueda de centros de salud con **OpenStreetMap**.
 
 ### Entregables del Proyecto
 
@@ -8,108 +8,83 @@
 | --- | --- |
 | **APK Release (Android)** | [`app-release.apk`](./app-release.apk) (51.1 MB) · [GitHub Releases](https://github.com/Eduxrd-o/Flutter_proyects/releases) |
 | **Video Demostrativo (3–5 min)** | Pendiente de enlace YouTube (3–5 min) |
-| **Repositorio Compartido (código fuente)** | [`Eduxrd-o/Flutter_proyects` (`crash_sos/`)](https://github.com/Eduxrd-o/Flutter_proyects) — acceso docente habilitado para `jzaldumbide@gmail.com` |
-| **Integración en Monorepo** | [`NW08/Apps_GR1` (`src/Semana_11/Clase_21/`)](https://github.com/NW08/Apps_GR1) (sincronizado vía `git subtree` en `src/Semana_11/Clase_20/FT_projects/crash_sos/`) |
+| **Repositorio Compartido** | [`Eduxrd-o/Flutter_proyects` (`crash_sos/`)](https://github.com/Eduxrd-o/Flutter_proyects) — acceso a `jzaldumbide@gmail.com` |
+| **Integración en Monorepo** | [`NW08/Apps_GR1` (`src/Semana_11/Clase_21/`)](https://github.com/NW08/Apps_GR1) (`git subtree` en `src/Semana_11/Clase_20/FT_projects/crash_sos/`) |
 
 ---
 
 ## 1. Integrantes y Distribución del Trabajo
 
-- **Ganchala Eduardo** ([@Eduxrd-o](https://github.com/Eduxrd-o))
-- **Ortiz Josué** ([@NW08](https://github.com/NW08))
-- **Docente / Evaluador con acceso al repositorio:** `jzaldumbide@gmail.com`
-
-*Escuela Politécnica Nacional · Desarrollo de Aplicaciones Móviles · Periodo 2026B*
-
-### Tabla de Aportes y Evidencia Verificable
+- **Ganchala Eduardo** ([@Eduxrd-o](https://github.com/Eduxrd-o)) · **Ortiz Josué** ([@NW08](https://github.com/NW08))
+- **Docente:** `jzaldumbide@gmail.com` · *Escuela Politécnica Nacional · Desarrollo de Aplicaciones Móviles · 2026B*
 
 | Integrante | Aporte concreto (funcionalidad, decisión y pruebas) | Evidencia (archivos / commits) |
 | --- | --- | --- |
-| **Ganchala Eduardo** (`@Eduxrd-o`) | Planteamiento inicial del proyecto, configuración base de dependencias y permisos Android (`sensors_plus`, `geolocator`, `http`, `url_launcher`, `flutter_secure_storage`, `provider`), creación de la capa `core/`, modelos de datos, versión base del motor multi-sensor `CrashDetectionEngine`, servicios iniciales de sensores/GPS/APIs OSM/almacenamiento seguro, controladores de estado (`MonitorController`, `NearbyHealthController`, `HistoryController`, `ProfileController`), interfaz Material 3 con 4 pantallas + modal de cuenta regresiva SOS y suite base de pruebas unitarias y de widgets. | `pubspec.yaml`, `lib/core/`, `lib/models/`, `lib/services/`, `lib/controllers/`, `lib/ui/`, `test/` · Commits en `ft_projects/main`: `e151892`, `fd795ad`, `6222788`, `b393e49`, `ea8ab19`, `e21486f` |
-| **Ortiz Josué** (`@NW08`) | Integración y sincronización `git subtree` con el monorepo; implementación nativa en Kotlin (`MainActivity.kt`) del `MethodChannel` `crash_sos/alert_feedback` para alarma audible (`STREAM_ALARM`), vibración patrón SOS y `FLAG_KEEP_SCREEN_ON`; guardrail de dominio anti-911 y modo simulacro seguro (`EmergencyDispatchGuard`); ajustes de formato y parseo en `SosDispatchService` (encoding `%20` en SMS y parseo de múltiples teléfonos OSM); configuración de seguridad Android (`ec.edu.epn.crash_sos`, `allowBackup="false"`, `usesCleartextTraffic="false"`, `minSdk >= 23`); eliminación de race conditions y fugas de estado en `MonitorController`; evolución del motor multi-sensor v2 (pre-buffer 1,5 s de caída/postura, reponderación sin giroscopio, `scoreBreakdown` explicable y filtro `staticPersonalTap`); watchdog de sensores 3 s, pre-chequeo GPS y velocidad en vivo; Tarjeta Médica ICE, botón Copiar SOS y corrección de overflows 360 dp; decodificación UTF-8 explícita, manejo HTTP 429, caché TTL 60 s y cifrado del historial (`SecureHistoryStorage`); QA y compilación de APK release; correcciones derivadas de validación física en Xiaomi Redmi Note 12 (escudo sin congelamiento con indicador de carga y aviso emergente GPS, migración del mirror Overpass a `overpass.private.coffee` + fallback automático vía Nominatim Search con diferenciación de `ServiceUnavailableFailure`, y mejoras de contraste/tipografía en Historial y UI general); ampliación de pruebas unitarias y de widgets hasta 121 pruebas, registro de 8 evidencias físicas, APK final y documentación según rúbrica. | `android/app/src/main/kotlin/ec/edu/epn/crash_sos/MainActivity.kt`, `android/app/src/main/AndroidManifest.xml`, `android/app/build.gradle.kts`, `lib/domain/crash_detection_engine.dart`, `lib/domain/emergency_dispatch_guard.dart`, `lib/services/*`, `lib/controllers/*`, `lib/ui/screens/*`, `lib/core/theme/app_theme.dart`, `test/` (15 archivos, 121 pruebas), `docs/evidencias/` (8 capturas), `app-release.apk`, `README.md` · Commits: `4ae3783`, `11afe21`, `93349a2`, `f23bc33`, `a598e76`, `e787de3`, `7ba5280`, `685e967`, `0636cdd`, `7dc2f35`, `a52b2f3`, `aa5f76d`, `c1c195a`, `5da506c`, `b667149`, `281f0d7` (QA + APK release), `7fda06b` (fixes físicos escudo/hospitales/contraste), `4105705` (8 evidencias físicas), `ef3beca` (APK final) |
+| **Ganchala Eduardo** (`@Eduxrd-o`) | Diseño inicial, dependencias y permisos Android; capas `core/`, `models/`, servicios base (sensores, GPS, OSM, almacenamiento seguro), controladores, motor `CrashDetectionEngine` v1, UI Material 3 (4 pestañas + modal SOS) y pruebas iniciales. | `pubspec.yaml`, `lib/core/`, `lib/models/`, `lib/services/`, `lib/controllers/`, `lib/ui/`, `test/` · Commits (`ft_projects/main`): `e151892`, `fd795ad`, `6222788`, `b393e49`, `ea8ab19`, `e21486f` |
+| **Ortiz Josué** (`@NW08`) | Integración `git subtree`; `MethodChannel` nativo en `MainActivity.kt` (alarma `STREAM_ALARM`, vibración SOS, `FLAG_KEEP_SCREEN_ON`); guardrail anti-911 y simulacro (`EmergencyDispatchGuard`); formato SMS `%20` y parseo de teléfonos OSM; hardening Android (`ec.edu.epn.crash_sos`, `allowBackup="false"`, `usesCleartextTraffic="false"`, `minSdk >= 23`); motor v2 (pre-buffer 1,5 s, reponderación sin giroscopio, `scoreBreakdown`, `staticPersonalTap`); watchdog 3 s, estabilidad de controladores, Tarjeta ICE, Copiar SOS y layout 360 dp; UTF-8, HTTP 429, caché 60 s e historial cifrado; fixes tras pruebas en Xiaomi Redmi Note 12 (carga y diálogo GPS en escudo, espejo `overpass.private.coffee` + fallback Nominatim Search, contraste/tipografía); ampliación a 121 pruebas, 8 evidencias, APK release y README. | `MainActivity.kt`, `AndroidManifest.xml`, `build.gradle.kts`, `lib/domain/*`, `lib/services/*`, `lib/controllers/*`, `lib/ui/screens/*`, `lib/core/theme/app_theme.dart`, `test/` (15 archivos, 121 tests), `docs/evidencias/` (8 capturas), `app-release.apk`, `README.md` · Commits: `4ae3783`, `11afe21`, `93349a2`, `f23bc33`, `a598e76`, `e787de3`, `7ba5280`, `685e967`, `0636cdd`, `7dc2f35`, `a52b2f3`, `aa5f76d`, `c1c195a`, `5da506c`, `b667149`, `281f0d7`, `7fda06b`, `4105705`, `ef3beca` |
 
 ---
 
 ## 2. Problema y Análisis
 
-### Usuarios Objetivo
-
-- **Motociclistas y ciclistas urbanos** expuestos a caídas o colisiones sin sistemas eCall vehiculares.
-- **Conductores de automóviles convencionales** (sin hardware de emergencia integrado).
-- **Peatones, adultos mayores o trabajadores en solitario** propensos a caídas severas donde cada minuto sin asistencia incrementa el riesgo clínico.
-- **Usuarios de teléfonos Android de gama baja y media** (incluso dispositivos sin giroscopio físico) que no tienen acceso a detección nativa de choques.
-
-### Necesidad Real y Situación Actual
-
-Tras un accidente de tránsito o una caída severa, la víctima puede quedar herida, inconsciente o desorientada e incapacitada para desbloquear el teléfono, buscar un contacto y dictar su ubicación exacta. En la práctica cotidiana, la respuesta depende casi por completo de:
-1. Que el propio afectado logre realizar una llamada manual al `911` o a un familiar.
-2. Que terceros presentes en la escena asistan sin conocer alergias, tipo de sangre ni contactos de emergencia (ICE) de la víctima.
+- **Usuarios objetivo:** motociclistas, ciclistas, conductores sin sistema eCall, peatones/adultos mayores con riesgo de caídas y usuarios de Android de gama baja o media (incluso sin giroscopio).
+- **Necesidad y solución actual:** tras un accidente o caída severa, la víctima puede quedar incapacitada para desbloquear el teléfono o dictar su ubicación; hoy la respuesta depende de una llamada manual al `911` o de terceros que desconocen su tipo de sangre, alergias y contactos ICE.
 
 ### Comparativa con Alternativas Reales
 
-| Criterio | Apple Crash Detection (iOS) | Google Personal Safety (Pixel) | Life360 / Dispositivos OBD-II | **Crash SOS (Nuestra Solución)** |
+| Criterio | Apple Crash Detection | Google Personal Safety | Life360 / OBD-II | **Crash SOS** |
 | --- | --- | --- | --- | --- |
-| **Compatibilidad de hardware** | Solo iPhone 14+ y Apple Watch recientes (gama alta). | Principalmente gama Google Pixel y regiones habilitadas. | Requiere plan de pago o hardware OBD-II vehicular adicional. | **Android estándar (`minSdk 23+`)**, con degradación adaptativa incluso **sin giroscopio**. |
-| **Costo y dependencia de APIs propietarias** | Ecosistema cerrado de alto costo. | Ecosistema propietario limitado por país/idioma. | Suscripción mensual + servidores propietarios. | **Gratuito y abierto**: sensores locales + **OpenStreetMap** (Nominatim y Overpass). |
-| **Control de falsos positivos** | Modelo propietario caja negra. | Modelo propietario caja negra. | Detección basada solo en desaceleración/GPS con alertas tardías. | **Motor determinista explicable (0–100)** con ventana post-impacto de 2,5 s, pre-buffer y cuenta regresiva cancelable. |
-| **Privacidad de datos médicos y ubicación** | Sincronización en nube iCloud. | Sincronización en cuenta Google. | Rastreo continuo en nube de terceros. | **100 % local y cifrado** (`EncryptedSharedPreferences` / Android Keystore) con `allowBackup="false"`. |
-| **Uso académico / pruebas seguras** | No permite simulacros controlados ni inspección de score. | No permite simulacros ni desglose de factores. | Sin modo laboratorio seguro. | **Simulador con guardrail anti-911** (dry-run seguro) y desglose completo de puntuación. |
+| **Hardware** | Solo iPhone 14+ / Apple Watch recientes. | Principalmente Google Pixel y regiones limitadas. | Plan de pago o hardware OBD-II adicional. | **Android estándar (`minSdk 23+`)**, incluso sin giroscopio. |
+| **Costo / APIs** | Ecosistema cerrado costoso. | Servicios propietarios de Google. | Suscripción mensual y servidores propios. | **Gratuito**: sensores locales + **OpenStreetMap**. |
+| **Falsos positivos** | Modelo propietario caja negra. | Modelo propietario caja negra. | Desaceleración/GPS con alertas tardías. | **Motor determinista (0–100)** + verificación post-impacto. |
+| **Privacidad** | Sincronización en iCloud. | Cuenta Google en nube. | Rastreo continuo en terceros. | **Local y cifrado** (Keystore) sin backup en nube. |
+| **Modo pruebas** | No disponible. | No disponible. | Sin modo laboratorio. | **Simulacro con guardrail anti-911** y desglose de score. |
 
-### Justificación
-
-Implementar **Crash SOS** en Flutter con lógica de detección local, APIs abiertas sin costo y almacenamiento cifrado permite disponer de detección temprana de impactos en teléfonos Android convencionales, con criterios de evaluación explícitos y un modo de pruebas controlado.
+**Justificación:** construir **Crash SOS** con lógica local, APIs abiertas y almacenamiento cifrado ofrece detección temprana de impactos y asistencia ICE en equipos Android convencionales, con criterios verificables y pruebas seguras.
 
 ---
 
 ## 3. Objetivos
 
-### Objetivo General
-
-Diseñar, implementar y validar una aplicación móvil multi-sensor en Flutter capaz de detectar impactos o caídas severas en tiempo real, filtrar falsos positivos mediante análisis post-impacto y asistir el despacho de alertas SOS geolocalizadas con información médica ICE y centros de salud cercanos.
-
-### Objetivos Específicos Medibles
-
-1. **Detección multi-sensor explicable y adaptable:** Implementar un motor determinista (`CrashDetectionEngine`) que procese acelerómetro y giroscopio a ~20 Hz (50 ms) con 3 perfiles de sensibilidad persistentes (`Caída personal`, `Bici / Moto`, `Automóvil`), ventana post-impacto de 2,5 s, pre-buffer de 1,5 s y reponderación automática cuando no existe giroscopio, generando una puntuación explicable de `0` a `100`.
-2. **Respuesta de emergencia segura y anti-falsos positivos:** Proveer una pantalla de cuenta regresiva configurable (10–60 s) con alarma audible en canal `STREAM_ALARM`, vibración patrón SOS, pantalla encendida (`FLAG_KEEP_SCREEN_ON`), Tarjeta Médica ICE, copia de mensaje SOS y un guardrail de dominio (`EmergencyDispatchGuard`) que impida despachos reales al `911/112/123/999` en simulacros.
-3. **Contextualización geográfica con APIs abiertas y respaldo ante fallos:** Integrar GPS (`geolocator`) junto con **Nominatim** (geocodificación inversa y respaldo de búsqueda) y **Overpass API** (hospitales, clínicas y consultorios en radio de 5 km con conmutación automática al servidor espejo `overpass.private.coffee`, respaldo automático vía Nominatim Search, decodificación UTF-8, manejo HTTP 429 y caché TTL 60 s), operando con coordenadas GPS si no hay conexión a internet.
-4. **Privacidad local y calidad verificable:** Cifrar tanto el perfil médico/contactos como el historial de incidentes (máximo 50 registros) mediante Android Keystore (`EncryptedSharedPreferences`), deshabilitar respaldos en nube (`allowBackup="false"`) y validar la aplicación con `0` advertencias en `flutter analyze` y `121/121` pruebas automatizadas pasando.
+- **Objetivo general:** diseñar, implementar y validar una app multi-sensor en Flutter que detecte impactos o caídas severas en tiempo real, filtre falsos positivos y asista el envío de alertas SOS geolocalizadas con ficha ICE y centros de salud cercanos.
+- **Objetivos específicos:**
+  1. Implementar un motor multi-sensor determinista (`CrashDetectionEngine`) con 3 perfiles persistentes, verificación post-impacto, degradación sin giroscopio y score explicable (`0–100`).
+  2. Proveer cuenta regresiva SOS configurable (10–60 s) con alerta nativa, Tarjeta ICE, copia del mensaje y guardrail anti-911 (`EmergencyDispatchGuard`).
+  3. Integrar GPS y APIs abiertas de OpenStreetMap con respaldo ante fallos de red/servidor, manteniendo operación degradada sin internet.
+  4. Cifrar localmente perfil e historial (hasta 50 eventos) y validar la app con `0` issues en `flutter analyze` y `121/121` pruebas automatizadas.
 
 ---
 
 ## 4. Propuesta de Valor e Innovación
 
-**Crash SOS** habilita detección de impactos y asistencia de emergencia en teléfonos Android convencionales sin suscripciones ni dependencia de servicios en la nube: combina sensores inerciales y velocidad GPS en un motor determinista explicable, utiliza una pantalla de confirmación con alerta nativa (audio en `STREAM_ALARM`, vibración patrón SOS y pantalla encendida) y reúne el mensaje SOS estructurado, la ficha médica ICE para socorristas y los centros de salud cercanos.
+**Crash SOS** lleva detección multi-sensor explicable y ficha médica ICE a teléfonos Android estándar sin pagos ni dependencia de la nube, integrando alerta nativa y búsqueda de hospitales con degradación controlada.
 
-### Respuesta Explícita a las 4 Preguntas Guía
-
-| Pregunta guía | Respuesta de Crash SOS |
+| Pregunta guía | Respuesta |
 | --- | --- |
-| **1. ¿Qué problema resuelve que no resuelvan soluciones genéricas?** | Lleva detección multi-sensor de impactos y asistencia médica ICE a dispositivos Android convencionales (incluso sin giroscopio físico) sin suscripciones ni dependencia de teléfonos de gama alta, además de incluir un modo simulacro con guardrail anti-911 para pruebas seguras. |
-| **2. ¿Qué decisión técnica o funcional la hace diferente/innovadora?** | Su **motor determinista multi-sensor v2** con pre-buffer de caída libre y cambio de orientación (1,5 s), ventana de verificación post-impacto (2,5 s), reponderación automática sin giroscopio, filtro contra golpes estáticos sobre escritorio (`staticPersonalTap`) y desglose visible (`CrashScoreBreakdown`) que explica exactamente por qué se clasificó cada evento. |
-| **3. ¿Cómo mejora la experiencia, seguridad o eficiencia del usuario?** | Reduce el tiempo de reacción al prellenar el mensaje SOS (ubicación, enlace a mapa, hospital más cercano y ficha médica) listo para SMS/WhatsApp/portapapeles; ofrece un botón verde visible sin scroll (*ESTOY BIEN — CANCELAR ALERTA*) para frenar falsos positivos; y mantiene los datos médicos cifrados localmente y visibles en la Tarjeta ICE durante la alerta. |
-| **4. ¿Qué pasaría si fallan los sensores, el GPS o la red?** | La app aplica degradación controlada en cada capa: si falla el giroscopio repondera hacia acelerómetro/postura; si el acelerómetro no responde en 3 s (`watchdog`) avisa y mantiene operativo el **SOS manual**; si falla el GPS usa última ubicación tibia (≤ 2 min) o alerta sin coordenadas; y si falla la red o hay HTTP 429 en OSM usa caché 60 s, servidor espejo Overpass o coordenadas puras sin bloquear el despacho SOS. |
+| **1. ¿Qué problema resuelve que no resuelvan soluciones genéricas?** | Acerca la detección de impactos y ficha ICE a equipos Android comunes (incluso sin giroscopio) sin suscripciones, e incorpora simulacros con guardrail anti-911. |
+| **2. ¿Qué decisión técnica o funcional la hace diferente/innovadora?** | Su motor determinista v2: pre-buffer de caída/postura (1,5 s), ventana post-impacto (2,5 s), filtro `staticPersonalTap`, reponderación sin giroscopio y desglose `CrashScoreBreakdown`. |
+| **3. ¿Cómo mejora la experiencia, seguridad o eficiencia del usuario?** | Prellena el mensaje SOS listo para SMS/WhatsApp/portapapeles, muestra cancelación inmediata sin scroll para falsos positivos y expone la Tarjeta ICE para socorristas. |
+| **4. ¿Qué pasaría si fallan los sensores, el GPS o la red?** | Sin giroscopio repondera pesos; sin acelerómetro en 3 s (`watchdog`) avisa y mantiene SOS manual; sin GPS usa caché tibia (≤ 2 min) o alerta sin coordenadas; sin red/429 recurre a caché 60 s, espejo Overpass, fallback Nominatim Search o coordenadas puras. |
 
 ---
 
 ## 5. Funcionalidades Principales
 
-La interfaz Material 3 está organizada en `HomeShell` con 4 pestañas principales y una pantalla superpuesta a pantalla completa para emergencias activas (**5 pantallas** en total):
+La interfaz Material 3 se divide en `HomeShell` (4 pestañas) más un overlay de emergencia (**5 pantallas**):
 
-| Pantalla | Archivo | Funcionalidades reales implementadas |
+| Pantalla | Archivo | Alcance implementado |
 | --- | --- | --- |
-| **1. Monitor de Impactos** | `lib/ui/screens/monitor_screen.dart` | Escudo de monitoreo en tiempo real con indicador visual (`GForceGauge`) de fuerza G actual, pico de sesión, velocidad angular (rad/s) y velocidad GPS en vivo (km/h); selector de **3 perfiles de sensibilidad persistentes** (`Caída personal` 2,2 G / 3,2 rad/s, `Bici / Moto` 2,8 G / 4,0 rad/s, `Automóvil` 3,5 G / 4,5 rad/s); alerta de pre-chequeo GPS y degradación sin giroscopio; tarjeta interactiva para impactos moderados (*¿Estás bien?*); **Botón SOS Manual** inmediato; y panel de laboratorio para simular impacto crítico o falso positivo en modo seguro. |
-| **2. Cuenta Regresiva y Despacho SOS** | `lib/ui/screens/sos_countdown_screen.dart` | Overlay a pantalla completa (`PopScope(canPop: false)`) con contador circular (10–60 s, defecto 15 s), insignia de severidad/score (`SeverityBadge`), banner visible de **MODO SIMULACRO SEGURO** en pruebas, alarma audible en `STREAM_ALARM` + vibración patrón SOS + `FLAG_KEEP_SCREEN_ON`, botón destacado *ESTOY BIEN — CANCELAR ALERTA*, **Tarjeta Médica ICE** compacta para socorristas (nombre, tipo de sangre, alergias, notas), contexto en vivo (dirección Nominatim, coordenadas GPS y hospital más cercano), vista previa del mensaje SOS + botón **Copiar mensaje SOS**, y acciones de despacho asistido (**SMS**, **WhatsApp** y **Llamada asistida** protegidas por `EmergencyDispatchGuard`). |
-| **3. Centros de Emergencia Cercanos** | `lib/ui/screens/nearby_hospitals_screen.dart` | Consulta de hospitales, clínicas y consultorios en un radio de **5 km** usando GPS + **OpenStreetMap Overpass** (con servidor espejo y caché 60 s); encabezado con dirección resuelta por Nominatim; chips de filtro (`Todos`, `Hospital`, `Clínica`, `Consultorio`); indicador de atención 24h; acciones directas de **Llamar** (con extracción del primer teléfono válido de OSM) y **Cómo llegar** (ruta en mapas externos); y estados claros de carga, vacío, error de red o permiso bloqueado con acceso a Ajustes. |
-| **4. Historial de Incidentes** | `lib/ui/screens/history_screen.dart` | Bitácora persistente y **cifrada localmente** (hasta 50 eventos) mostrando fecha/hora, severidad, score `0–100`, pico de fuerza G, estado del incidente (enviado, simulacro seguro, cancelado por el usuario, falso positivo filtrado o advertencia moderada), motivo explicativo del motor, dirección/coordenadas y opción de limpieza con diálogo de confirmación. |
-| **5. Perfil Médico y Contactos SOS** | `lib/ui/screens/profile_screen.dart` | Formulario validado y cifrado en Android Keystore para nombre completo, tipo de sangre, alergias, notas médicas y tiempo de cuenta regresiva (10–60 s); gestión de hasta **3 contactos de emergencia** con nombre, teléfono validado/normalizado, relación y selección de contacto principal; aviso sobre privacidad y almacenamiento local cifrado. |
+| **1. Monitor** | `lib/ui/screens/monitor_screen.dart` | Escudo en vivo con `GForceGauge` (G, pico, `rad/s`, `km/h`), 3 perfiles (`Caída personal` 2,2 G, `Bici / Moto` 2,8 G, `Automóvil` 3,5 G), aviso GPS, tarjeta preventiva (*¿Estás bien?*) ante impactos moderados, **SOS Manual** y simulador seguro. |
+| **2. Cuenta Regresiva SOS** | `lib/ui/screens/sos_countdown_screen.dart` | Overlay bloqueado (`PopScope(canPop: false)`), contador (10–60 s, defecto 15 s), `SeverityBadge`, banner de simulacro, alarma + vibración SOS + `FLAG_KEEP_SCREEN_ON`, botón *ESTOY BIEN — CANCELAR ALERTA*, **Tarjeta Médica ICE**, **Copiar mensaje SOS** y despacho asistido (**SMS**, **WhatsApp**, **Llamada**). |
+| **3. Centros Cercanos** | `lib/ui/screens/nearby_hospitals_screen.dart` | Hospitales, clínicas y consultorios en 5 km (GPS + OSM), dirección actual, filtros (`Todos`, `Hospital`, `Clínica`, `Consultorio`), badge 24h, botones **Llamar** y **Cómo llegar**, y estados de error/permiso con acceso a Ajustes. |
+| **4. Historial** | `lib/ui/screens/history_screen.dart` | Registro cifrado local (máx. 50 incidentes) con fecha, severidad, score `0–100`, pico G, estado (enviado, simulacro, cancelado, falso positivo o moderado), motivo, ubicación y borrado confirmado. |
+| **5. Perfil y Contactos** | `lib/ui/screens/profile_screen.dart` | Formulario cifrado con datos ICE (nombre, tipo de sangre, alergias, notas), duración de cuenta regresiva (10–60 s) y hasta **3 contactos SOS** validados con contacto principal. |
 
 ---
 
 ## 6. Arquitectura de la Solución
 
-La aplicación implementa una arquitectura por capas con separación estricta entre presentación (`ui/`), gestión de estado reactivo (`controllers/` con `Provider`), reglas de negocio puras (`domain/`), acceso a hardware/APIs/almacenamiento (`services/`) y puente nativo Android (`MainActivity.kt`).
-
-### Diagrama de Arquitectura y Flujo de Datos
+Arquitectura por capas: presentación (`ui/`), estado reactivo (`controllers/` con `Provider`), dominio puro (`domain/`), servicios (`services/`) y puente nativo Android (`MainActivity.kt`).
 
 ```mermaid
 flowchart TD
@@ -121,51 +96,44 @@ flowchart TD
         HIST["HistoryScreen"]
         PROF["ProfileScreen"]
     end
-
-    subgraph CTRL["Capa de Estado (Provider / ChangeNotifier)"]
+    subgraph CTRL["Estado (Provider / ChangeNotifier)"]
         MC["MonitorController"]
         NHC["NearbyHealthController"]
         HC["HistoryController"]
         PC["ProfileController"]
     end
-
-    subgraph DOM["Capa de Dominio (Logica Pura)"]
+    subgraph DOM["Dominio (Logica Pura)"]
         ENG["CrashDetectionEngine v2 (Pre-buffer + Score 0-100)"]
         GUARD["EmergencyDispatchGuard (Anti-911 y Simulacro)"]
         MSG["SosMessageBuilder"]
     end
-
-    subgraph SRV["Capa de Servicios"]
+    subgraph SRV["Servicios"]
         SENS["DeviceSensorService (20 Hz + Watchdog 3 s)"]
         LOC["DeviceLocationService (GPS + Velocidad)"]
         GEO["NominatimGeocodingService (UTF-8 + Cache 60 s)"]
-        OVP["OverpassNearbyHealthService (Mirror + Fallback Nominatim + Cache 60 s)"]
+        OVP["OverpassNearbyHealthService (Mirror + Fallback Nominatim)"]
         DISP["UrlLauncherSosDispatchService (SMS / WA / Dial)"]
         ALRT["DeviceAlertFeedbackService"]
         SEC["FlutterSecureProfileStorage (Keystore)"]
         SHIST["SecureHistoryStorage (Keystore)"]
     end
-
     subgraph PLAT["Hardware Android y APIs Externas"]
-        NATIVE["MainActivity.kt (MethodChannel: ToneGenerator + Vibrator + KeepScreenOn)"]
+        NATIVE["MainActivity.kt (MethodChannel: Alarma + Vibracion + KeepScreenOn)"]
         HW["Acelerometro, Giroscopio y GPS"]
         OSM["OpenStreetMap (Nominatim y Overpass)"]
         EXT["Apps Externas (SMS, WhatsApp, Marcador, Mapas)"]
     end
-
     SHELL --> MON
     SHELL --> SOS
     SHELL --> HOSP
     SHELL --> HIST
     SHELL --> PROF
-
     MON --> MC
     SOS --> MC
     SOS --> PC
     HOSP --> NHC
     HIST --> HC
     PROF --> PC
-
     MC --> ENG
     MC --> GUARD
     MC --> MSG
@@ -177,13 +145,11 @@ flowchart TD
     MC --> ALRT
     MC --> HC
     MC --> PC
-
     NHC --> LOC
     NHC --> GEO
     NHC --> OVP
     HC --> SHIST
     PC --> SEC
-
     SENS --> HW
     LOC --> HW
     GEO --> OSM
@@ -192,45 +158,41 @@ flowchart TD
     ALRT --> NATIVE
 ```
 
-### Flujo de Datos Paso a Paso
+### Flujo de Datos
 
-1. **Adquisición continua:** Al activar el escudo en `MonitorScreen`, `MonitorController` realiza un pre-chequeo de GPS y se suscribe a `DeviceSensorService` (~20 Hz) y al stream de velocidad GPS (`DeviceLocationService`).
-2. **Pre-buffer y detección:** Cada `SensorSample` entra en `CrashDetectionEngine`. En fase de monitoreo se guarda un buffer circular de 1,5 s (para detectar caída libre `< 0,45 G` y orientación previa). Cuando `gForce >= profile.gThreshold`, el motor pasa a `verifyingPostImpact`.
-3. **Verificación post-impacto (2,5 s):** Se descartan los primeros 500 ms de rebote (`shockSettleDuration`) y se analizan inmovilidad post-impacto, velocidad angular (o reponderación si no hay giroscopio), cambio de postura en grados, frenado súbito GPS y movimiento normal continuo.
-4. **Clasificación explicable:** El motor emite un `CrashAssessment` con `severityScore` (`0–100`) y `CrashScoreBreakdown`:
-   - `low` (`< 40` o falso positivo filtrado): se registra silenciosamente en historial y muestra feedback discreto.
-   - `moderate` (`40–69`): despliega tarjeta interactiva *¿Estás bien?* en `MonitorScreen` con opción de escalar a SOS.
-   - `critical` (`>= 70`) o **SOS Manual**: abre `SosCountdownScreen`, activa alarma nativa + vibración + `FLAG_KEEP_SCREEN_ON`, enriquece ubicación/hospital cercano en paralelo y guarda el resultado en `SecureHistoryStorage`.
-5. **Despacho protegido:** Al vencer la cuenta regresiva o pulsar un canal, `EmergencyDispatchGuard` autoriza o bloquea el envío (siempre dry-run en simulaciones; en emergencia real hacia `911/112/123/999` solo permite `ACTION_DIAL`) y `UrlLauncherSosDispatchService` abre la app externa con el mensaje generado por `SosMessageBuilder`.
+1. **Adquisición:** al activar el escudo, `MonitorController` verifica GPS y suscribe `DeviceSensorService` (~20 Hz) y velocidad GPS (`DeviceLocationService`).
+2. **Pre-buffer y disparo:** `CrashDetectionEngine` conserva 1,5 s previos (caída libre `< 0,45 G` y postura); si `gForce >= profile.gThreshold`, entra en `verifyingPostImpact`.
+3. **Verificación (2,5 s):** descarta 500 ms de rebote y evalúa inmovilidad, velocidad angular (o reponderación sin giroscopio), cambio de postura y frenado GPS.
+4. **Clasificación (`CrashAssessment`):** `< 40` o falso positivo se guarda en historial; `40–69` muestra confirmación preventiva; `>= 70` o SOS manual abre `SosCountdownScreen`, activa alerta nativa y consulta dirección/hospital en paralelo.
+5. **Despacho protegido:** `EmergencyDispatchGuard` valida el envío (dry-run en simulacros; solo `ACTION_DIAL` hacia `911/112/123/999` en eventos reales) antes de invocar `UrlLauncherSosDispatchService`.
 
 ### Estructura Real de Carpetas
 
 ```text
 crash_sos/
-├── android/
-│   └── app/
-│       ├── build.gradle.kts
-│       └── src/main/
-│           ├── AndroidManifest.xml
-│           └── kotlin/ec/edu/epn/crash_sos/
-│               └── MainActivity.kt
+├── android/app/
+│   ├── build.gradle.kts                      # minSdk >= 23, id ec.edu.epn.crash_sos
+│   └── src/main/
+│       ├── AndroidManifest.xml               # Permisos mínimos, allowBackup=false, queries
+│       └── kotlin/ec/edu/epn/crash_sos/
+│           └── MainActivity.kt               # MethodChannel alarma, vibración y wake
 ├── lib/
-│   ├── main.dart
+│   ├── main.dart                             # Arranque y árbol de Providers
 │   ├── controllers/
 │   │   ├── history_controller.dart
-│   │   ├── monitor_controller.dart
+│   │   ├── monitor_controller.dart           # Sensores, GPS y estado SOS
 │   │   ├── nearby_health_controller.dart
 │   │   └── profile_controller.dart
 │   ├── core/
-│   │   ├── config/app_config.dart
+│   │   ├── config/app_config.dart            # Endpoints OSM vía dart-define
 │   │   ├── errors/app_failure.dart
 │   │   ├── theme/app_theme.dart
 │   │   └── utils/
-│   │       ├── geo_utils.dart
+│   │       ├── geo_utils.dart                # Distancia Haversine
 │   │       └── validators.dart
 │   ├── domain/
-│   │   ├── crash_detection_engine.dart
-│   │   ├── emergency_dispatch_guard.dart
+│   │   ├── crash_detection_engine.dart       # Motor multi-sensor v2
+│   │   ├── emergency_dispatch_guard.dart     # Guardrail anti-911 y simulacro
 │   │   └── sos_message_builder.dart
 │   ├── models/
 │   │   ├── crash_assessment.dart
@@ -241,14 +203,14 @@ crash_sos/
 │   │   ├── sensitivity_profile.dart
 │   │   └── sensor_sample.dart
 │   ├── services/
-│   │   ├── alert_feedback_service.dart
-│   │   ├── geocoding_api_service.dart
-│   │   ├── history_storage_service.dart
-│   │   ├── location_service.dart
-│   │   ├── nearby_health_api_service.dart
-│   │   ├── secure_storage_service.dart
-│   │   ├── sensor_service.dart
-│   │   └── sos_dispatch_service.dart
+│   │   ├── alert_feedback_service.dart       # Puente Flutter hacia MethodChannel
+│   │   ├── geocoding_api_service.dart        # Nominatim reverse + caché 60 s
+│   │   ├── history_storage_service.dart      # Historial cifrado en Keystore
+│   │   ├── location_service.dart             # GPS, permisos y velocidad
+│   │   ├── nearby_health_api_service.dart    # Overpass + mirror + fallback Nominatim
+│   │   ├── secure_storage_service.dart       # Perfil ICE cifrado
+│   │   ├── sensor_service.dart               # Streams 20 Hz + watchdog 3 s
+│   │   └── sos_dispatch_service.dart         # SMS (%20), WhatsApp y marcador
 │   └── ui/
 │       ├── screens/
 │       │   ├── history_screen.dart
@@ -261,7 +223,7 @@ crash_sos/
 │           ├── g_force_gauge.dart
 │           ├── severity_badge.dart
 │           └── state_feedback_view.dart
-├── test/
+├── test/                                     # 15 archivos, 121 pruebas
 │   ├── widget_test.dart
 │   ├── controllers/
 │   │   ├── controllers_hardening_test.dart
@@ -289,61 +251,42 @@ crash_sos/
 
 ## 7. Tecnologías, Sensores y APIs Integradas
 
-### Dependencias Principales (`pubspec.yaml`)
+### Dependencias (`pubspec.yaml`)
 
-| Paquete | Versión | Uso en Crash SOS |
+| Paquete | Versión | Uso |
 | --- | --- | --- |
-| `flutter` / `material_ui` | SDK `>=3.47.0` / `^1.1.0` | Framework UI multiplataforma y componentes Material 3. |
-| `provider` | `^6.1.2` | Inyección de dependencias y estado reactivo con `ChangeNotifier` y `context.select`. |
-| `sensors_plus` | `^6.1.1` | Streams del acelerómetro y giroscopio físico a 20 Hz (`samplingPeriod: 50 ms`). |
-| `geolocator` | `^13.0.2` | Permisos de ubicación, coordenadas GPS de alta precisión, última posición conocida y velocidad en vivo. |
-| `http` | `^1.2.2` | Cliente HTTP para consultas a OpenStreetMap Nominatim y Overpass API. |
-| `url_launcher` | `^6.3.1` | Apertura asistida de SMS (`sms:`), WhatsApp (`https://wa.me/`), marcador telefónico (`tel:`) y mapas. |
-| `flutter_secure_storage` | `^9.2.4` | Cifrado local con `EncryptedSharedPreferences` / Android Keystore para ficha médica, contactos e historial. |
-| `shared_preferences` | `^2.3.5` | Soporte de almacenamiento ligero para pruebas/fallback compatible. |
-| `intl` | `^0.20.2` | Formateo de fechas y horas en el historial de incidentes (`dd/MM/yyyy HH:mm`). |
-| `cupertino_icons` / `flutter_lints` | `^1.0.8` / `^6.0.0` | Iconografía y análisis estático en desarrollo. |
+| `flutter` / `material_ui` | SDK `>=3.47.0` / `^1.1.0` | UI Material 3. |
+| `provider` | `^6.1.2` | Inyección y estado (`ChangeNotifier`). |
+| `sensors_plus` / `geolocator` | `^6.1.1` / `^13.0.2` | Acelerómetro, giroscopio (~20 Hz) y GPS/velocidad. |
+| `http` / `url_launcher` | `^1.2.2` / `^6.3.1` | APIs OSM e intents (`sms:`, `wa.me`, `tel:`, mapas). |
+| `flutter_secure_storage` | `^9.2.4` | Cifrado local con `EncryptedSharedPreferences`. |
+| `shared_preferences` / `intl` | `^2.3.5` / `^0.20.2` | Fallback de pruebas y fechas (`dd/MM/yyyy HH:mm`). |
+| `cupertino_icons` / `flutter_lints` | `^1.0.8` / `^6.0.0` | Íconos y lints estáticos. |
 
-### Sensores y Procesamiento en Tiempo Real
+### Sensores, Canal Nativo y APIs OSM
 
-| Sensor / Fuente | Configuración y Procesamiento | Manejo de fallos |
+| Componente | Configuración / Endpoints | Manejo de fallos y caché |
 | --- | --- | --- |
-| **Acelerómetro** | Muestreo `50 ms` (~20 Hz), cálculo de magnitud en `G`, pre-buffer de 1,5 s para caída libre (`< 0,45 G`) y vector de gravedad previo/posterior (cambio angular de postura). | **Watchdog de 3 s** para la primera lectura y detección de cierre inesperado del stream (`onDone`/`onError`) con aviso claro sin bloquear el SOS manual. |
-| **Giroscopio** | Muestreo `50 ms` (~20 Hz), magnitud de velocidad angular (`rad/s`) combinada con picos de aceleración y estabilidad post-impacto. | **Fallback reactivo** (`ValueListenable<bool> gyroscopeAvailability`): si el equipo no posee giroscopio, `CrashDetectionEngine` redistribuye los pesos hacia impacto, inmovilidad, cambio de postura y frenado GPS. |
-| **GPS (`Geolocator`)** | Pre-chequeo de servicio y permisos al activar el escudo, velocidad en vivo (`m/s` → `km/h`) para detección de frenado súbito y caché tibia de ubicación (≤ 2 min) para acelerar el contexto SOS. | Timeout de 8 s, manejo diferenciado de permiso denegado vs. denegado permanentemente (botón a Ajustes del sistema) y degradación a alerta sin ubicación si el GPS falla. |
+| **Acelerómetro** | Muestreo `50 ms` (~20 Hz), fuerza G, pre-buffer caída libre (`< 0,45 G`) y postura. | Watchdog `3 s` y control de `onDone`/`onError` sin bloquear SOS manual. |
+| **Giroscopio** | Muestreo `50 ms` (~20 Hz), velocidad angular (`rad/s`). | `gyroscopeAvailability`: repondera pesos automáticamente si falta el sensor. |
+| **GPS (`Geolocator`)** | Pre-chequeo al activar escudo, velocidad (`km/h`) y caché tibia (≤ 2 min). | Timeout `8 s`, acceso a Ajustes si hay denegación permanente y alerta sin coordenadas. |
+| **`MethodChannel`** | `crash_sos/alert_feedback` en `MainActivity.kt` (`ToneGenerator` en `STREAM_ALARM`, `VibrationEffect` SOS, `FLAG_KEEP_SCREEN_ON`). | Absorbe `MissingPluginException` en entornos sin implementación nativa. |
+| **Nominatim Reverse** | `https://nominatim.openstreetmap.org/reverse?format=jsonv2` | `User-Agent` propio, `Accept-Language: es`, timeout `12 s`, UTF-8 (`utf8.decode`), HTTP 429 y caché TTL `60 s` (50 entradas). |
+| **Overpass + Nominatim Search** | Primario: `https://overpass-api.de/api/interpreter` · Espejo: `https://overpass.private.coffee/api/interpreter` · Fallback: `https://nominatim.openstreetmap.org/search` | Radio 5 km (`hospital\|clinic\|doctors`), failover automático al espejo y fallback Nominatim Search, distinción `ServiceUnavailableFailure` vs. `NetworkFailure`, UTF-8, Haversine (top 15) y caché TTL `60 s`. |
 
-### APIs Abiertas de OpenStreetMap (Sin API Keys Propietarias)
+### Seguridad y Permisos Android
 
-| API | Endpoint configurado (`AppConfig`) | Manejo de errores y caché |
-| --- | --- | --- |
-| **Nominatim (Geocodificación Inversa)** | `https://nominatim.openstreetmap.org/reverse?format=jsonv2` | Cabecera `User-Agent` personalizada y `Accept-Language: es`, timeout `12 s`, decodificación **UTF-8 explícita** (`utf8.decode(response.bodyBytes)`), manejo de límite `HTTP 429` y **caché en memoria TTL 60 s** (hasta 50 entradas). |
-| **Overpass API + Respaldo Nominatim Search (Centros de Salud 5 km)** | Primario: `https://overpass-api.de/api/interpreter` · Espejo: `https://overpass.private.coffee/api/interpreter` · Respaldo: `https://nominatim.openstreetmap.org/search` | Consulta `nwr["amenity"~"^(hospital\|clinic\|doctors)$"](around:5000,...)`, **failover automático al servidor espejo `overpass.private.coffee`** y **respaldo automático vía Nominatim Search** ante error/timeout/429, diferenciación entre `ServiceUnavailableFailure` y `NetworkFailure`, decodificación UTF-8 explícita, deduplicación por nombre/zona, orden por distancia Haversine (top 15) y **caché TTL 60 s** (hasta 30 entradas). |
-
-### Seguridad, Permisos y Configuración Android
-
-| Componente | Implementación verificada |
-| --- | --- |
-| **Identificador y SDK** | `applicationId = "ec.edu.epn.crash_sos"`, `namespace = "ec.edu.epn.crash_sos"`, `minSdk = maxOf(flutter.minSdkVersion, 23)`, Java/Kotlin 17. |
-| **Configuración de `AndroidManifest.xml`** | `android:allowBackup="false"`, `android:usesCleartextTraffic="false"`, `android:label="Crash SOS"`, permisos mínimos necesarios (`INTERNET`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `VIBRATE`), `<uses-feature ... android:required="false" />` para acelerómetro/giroscopio/GPS y bloque `<queries>` explícito para `smsto`, `sms`, `tel` y `https`. |
-| **Cifrado de datos sensibles** | `FlutterSecureProfileStorage` y `SecureHistoryStorage` utilizan `FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true))` respaldado por **Android Keystore**. |
-| **Configuración sin secretos** | `AppConfig` permite sobreescribir `OSM_USER_AGENT`, `NOMINATIM_BASE_URL`, `OVERPASS_PRIMARY_URL` y `OVERPASS_MIRROR_URL` vía `--dart-define`, sin credenciales ni tokens en el repositorio. |
+- **Identidad y compilación:** `applicationId` / `namespace` `ec.edu.epn.crash_sos`, `minSdk >= 23`, Java/Kotlin 17.
+- **`AndroidManifest.xml`:** `allowBackup="false"`, `usesCleartextTraffic="false"`, permisos mínimos (`INTERNET`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `VIBRATE`), `<uses-feature ... android:required="false" />` y `<queries>` para `smsto`, `sms`, `tel` y `https`.
+- **Cifrado y configuración:** perfil ICE e historial cifrados con `EncryptedSharedPreferences` (Android Keystore); endpoints y `OSM_USER_AGENT` parametrizables mediante `--dart-define` sin secretos en el repositorio.
 
 ---
 
 ## 8. Instalación, Ejecución y Generación de APK
 
-### Prerrequisitos
+- **Prerrequisitos:** Flutter `>= 3.47.0` (Dart `^3.14.0`), Android SDK (`minSdk 23+`, JDK 17, `adb`) y dispositivo Android 6.0+ con depuración USB.
 
-| Herramienta | Versión / Requisito |
-| --- | --- |
-| [Flutter SDK](https://docs.flutter.dev/get-started/install) | `>= 3.47.0` (según `pubspec.lock`) |
-| [Dart SDK](https://dart.dev/get-dart) | `^3.14.0` (incluido con Flutter) |
-| [Android Studio / Android SDK](https://developer.android.com/studio) | Android SDK con `minSdk 23+`, JDK 17 y `adb` en `PATH` |
-| Dispositivo Android físico | Android 6.0+ con depuración USB habilitada (recomendado para sensores físicos y vibración/alarma) |
-
-### Pasos desde el Repositorio Compartido
-
-1. **Clonar el repositorio e ingresar al proyecto**
+1. **Clonar e instalar dependencias:**
 
 ```bash
 git clone https://github.com/Eduxrd-o/Flutter_proyects.git
@@ -353,174 +296,140 @@ flutter pub get
 
 > **Nota (monorepo):** Si ya clonaste el repositorio general de la materia (`Apps_GR1`), la aplicación se encuentra en `src/Semana_11/Clase_20/FT_projects/crash_sos`: ejecuta `cd src/Semana_11/Clase_20/FT_projects/crash_sos` y luego `flutter pub get`.
 
-2. **Ejecutar en dispositivo Android físico**
+2. **Ejecutar en dispositivo físico** (opcionalmente sobreescribiendo `OSM_USER_AGENT`):
 
 ```bash
 flutter devices
 flutter run
-```
-
-*(Opcionalmente puedes sobreescribir el `User-Agent` o endpoints OSM en tiempo de compilación sin editar código:)*
-
-```bash
 flutter run --dart-define=OSM_USER_AGENT="CrashSOS-EPN/1.0 (contacto@ejemplo.edu.ec)"
 ```
 
-3. **Generar el APK de Release e instalar vía ADB**
+3. **Generar e instalar APK Release:**
 
 ```bash
 flutter build apk --release
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-> **APK compilado disponible:** El APK de release (`51.1 MB`) ya se encuentra disponible directamente en [`app-release.apk`](./app-release.apk) y en [GitHub Releases](https://github.com/Eduxrd-o/Flutter_proyects/releases), además de la ruta generada localmente `build/app/outputs/flutter-apk/app-release.apk`. Puede instalarse directamente con `adb install -r app-release.apk`.
+APK compilado (`51.1 MB`) disponible en [`app-release.apk`](./app-release.apk) y [GitHub Releases](https://github.com/Eduxrd-o/Flutter_proyects/releases) (`adb install -r app-release.apk`).
 
-4. **Verificar análisis estático y pruebas automatizadas**
+4. **Verificar análisis estático y pruebas:**
 
 ```bash
-# Análisis estático (resultado actual: No issues found! — 0 issues)
-flutter analyze
-
-# Suite completa de pruebas unitarias y de widgets (resultado actual: 121/121 passing)
-flutter test
+flutter analyze   # 0 issues (No issues found!)
+flutter test      # 121/121 passing
 ```
 
 ---
 
 ## 9. Evidencias en Dispositivo Físico
 
-Las siguientes **8 capturas reales** fueron tomadas directamente en el dispositivo físico de validación **Xiaomi Redmi Note 12 (4G, modelo `23021RAAEG`) — Android 15**, empleando datos ficticios de prueba para proteger la privacidad. La captura **#8** corresponde específicamente a la solicitud en tiempo de ejecución de permisos de ubicación del sistema operativo Android.
+Las **8 capturas reales** se tomaron en **Xiaomi Redmi Note 12 (4G, modelo `23021RAAEG`, Android 15)** con datos ficticios; la **#8** muestra el diálogo de permisos de ubicación en tiempo de ejecución.
 
-| 1. Monitor con escudo activo y sensores en vivo | 2. Cuenta regresiva SOS y Tarjeta Médica ICE |
+| Evidencia | Evidencia |
 | :---: | :---: |
 | ![Monitor con escudo activo](docs/evidencias/01_monitor_escudo.jpg) | ![Cuenta regresiva SOS](docs/evidencias/02_simulacro_cuenta_regresiva.jpg) |
-| `docs/evidencias/01_monitor_escudo.jpg` | `docs/evidencias/02_simulacro_cuenta_regresiva.jpg` |
-
-| 3. Despacho SOS, guardrail y botón Copiar | 4. Centros de emergencia cercanos (OSM) |
-| :---: | :---: |
-| ![Despacho SOS y copiar mensaje](docs/evidencias/03_despacho_sos_copiar.jpg) | ![Hospitales cercanos](docs/evidencias/04_hospitales_cercanos.jpg) |
-| `docs/evidencias/03_despacho_sos_copiar.jpg` | `docs/evidencias/04_hospitales_cercanos.jpg` |
-
-| 5. Historial de incidentes cifrado | 6. Perfil médico ICE y contactos SOS |
-| :---: | :---: |
-| ![Historial de incidentes cifrado](docs/evidencias/05_historial_cifrado.jpg) | ![Perfil médico y contactos SOS](docs/evidencias/06_perfil_medico_contactos.jpg) |
-| `docs/evidencias/05_historial_cifrado.jpg` | `docs/evidencias/06_perfil_medico_contactos.jpg` |
-
-| 7. Error controlado de red / permisos | 8. Solicitud en tiempo de ejecución de permisos de ubicación |
-| :---: | :---: |
-| ![Error controlado de red y permisos](docs/evidencias/07_error_permisos_red.jpg) | ![Solicitud de permisos de ubicación en tiempo de ejecución](docs/evidencias/08_permisos_ubicacion.jpg) |
-| `docs/evidencias/07_error_permisos_red.jpg` | `docs/evidencias/08_permisos_ubicacion.jpg` |
+| **1.** Monitor con escudo activo (`docs/evidencias/01_monitor_escudo.jpg`) | **2.** Cuenta regresiva SOS e ICE (`docs/evidencias/02_simulacro_cuenta_regresiva.jpg`) |
+| ![Despacho SOS y copiar](docs/evidencias/03_despacho_sos_copiar.jpg) | ![Hospitales cercanos](docs/evidencias/04_hospitales_cercanos.jpg) |
+| **3.** Despacho SOS y Copiar (`docs/evidencias/03_despacho_sos_copiar.jpg`) | **4.** Centros cercanos OSM (`docs/evidencias/04_hospitales_cercanos.jpg`) |
+| ![Historial cifrado](docs/evidencias/05_historial_cifrado.jpg) | ![Perfil médico y contactos](docs/evidencias/06_perfil_medico_contactos.jpg) |
+| **5.** Historial cifrado (`docs/evidencias/05_historial_cifrado.jpg`) | **6.** Perfil médico y contactos (`docs/evidencias/06_perfil_medico_contactos.jpg`) |
+| ![Error red y permisos](docs/evidencias/07_error_permisos_red.jpg) | ![Permisos de ubicación](docs/evidencias/08_permisos_ubicacion.jpg) |
+| **7.** Error controlado red/permisos (`docs/evidencias/07_error_permisos_red.jpg`) | **8.** Permisos de ubicación en ejecución (`docs/evidencias/08_permisos_ubicacion.jpg`) |
 
 ---
 
 ## 10. Experimentación y Pruebas
 
-### Entorno de Prueba Físico
+- **Dispositivo físico:** Xiaomi Redmi Note 12 (4G, `23021RAAEG`, Android 15).
+- **Suite automatizada:** `15` archivos, **`121/121` pasando** y **`0` issues** en `flutter analyze`:
+  - **Dominio (35):** `crash_detection_engine_test.dart` (11), `emergency_dispatch_guard_test.dart` (7), `geo_utils_and_validators_test.dart` (17).
+  - **Servicios (29):** `alert_feedback_service_test.dart` (2), `api_services_test.dart` (14), `sensor_service_watchdog_test.dart` (4), `sos_dispatch_service_test.dart` (9).
+  - **Controladores (36):** `controllers_hardening_test.dart` (7), `history_controller_test.dart` (6), `monitor_controller_flows_test.dart` (5), `monitor_controller_stability_test.dart` (9), `nearby_health_controller_test.dart` (4), `profile_controller_test.dart` (5).
+  - **UI y Layout 360 dp (21):** `widget_test.dart` (6), `crash_sos_flows_and_layout_test.dart` (15) — flujos SOS/simulacro, aviso GPS y `360x640` sin overflows.
 
-- **Dispositivo:** Xiaomi Redmi Note 12 (versión 4G, modelo `23021RAAEG`)
-- **Sistema operativo:** Android 15
-- **Alcance de validación:** Sensores físicos (acelerómetro/giroscopio), alarma/vibración nativa (`MethodChannel`), ubicación GPS, consultas OpenStreetMap, modo avión y revisión visual de legibilidad.
+### Plan de 5 Pruebas en Dispositivo Físico (3 Normales + 2 de Error)
 
-### Resumen de la Suite Automatizada
+Todas aprobadas (**5/5**) en Redmi Note 12 tras `7fda06b` y `ef3beca`.
 
-El proyecto cuenta con **15 archivos de pruebas** y **121 pruebas automatizadas pasando (`121/121`)** junto con **`0` problemas en `flutter analyze`**:
-
-- **Dominio (35 pruebas):** `crash_detection_engine_test.dart` (11), `emergency_dispatch_guard_test.dart` (7), `geo_utils_and_validators_test.dart` (17).
-- **Servicios (29 pruebas):** `alert_feedback_service_test.dart` (2), `api_services_test.dart` (14), `sensor_service_watchdog_test.dart` (4), `sos_dispatch_service_test.dart` (9).
-- **Controladores (36 pruebas):** `controllers_hardening_test.dart` (7), `history_controller_test.dart` (6), `monitor_controller_flows_test.dart` (5), `monitor_controller_stability_test.dart` (9), `nearby_health_controller_test.dart` (4), `profile_controller_test.dart` (5).
-- **UI y Layout 360 dp (21 pruebas):** `widget_test.dart` (6) y `crash_sos_flows_and_layout_test.dart` (15), incluyendo pruebas de flujo SOS completo, modo simulacro, manejo de errores, aviso emergente de GPS y ausencia de desbordamientos en pantallas compactas de `360x640` con texto escalado.
-
-### Plan y Registro de las 5 Pruebas Obligatorias (3 Normales + 2 de Error)
-
-Resultado consolidado: **5/5 pruebas aprobadas en dispositivo físico** (**Xiaomi Redmi Note 12 4G, modelo `23021RAAEG`, Android 15**).
-
-| ID | Tipo | Escenario | Entradas / Condiciones | Resultado esperado | Resultado observado (Redmi Note 12 · Android 15) | Estado y correcciones aplicadas |
+| ID | Tipo | Escenario | Entradas | Esperado | Observado (Redmi Note 12 · Android 15) | Estado y correcciones |
 | --- | --- | --- | --- | --- | --- | --- |
-| **P01** | Normal | **Detección de impacto crítico + cancelación a tiempo** | Perfil *Bici / Moto*, escudo activo; caída controlada desde altura sobre superficie acolchada (cama) y cancelación posterior por el usuario. | Se disparan la alarma audible/vibración nativa y la pantalla de cuenta regresiva SOS; al pulsar *ESTOY BIEN — CANCELAR ALERTA* se detiene la alerta y se cancela el envío sin llamadas ni SMS reales. | Se dispararon correctamente la alarma audible/vibración y la pantalla de cuenta regresiva SOS; el usuario pudo cancelar el envío sin incidentes. | **Aprobada en dispositivo físico.** Complementada previamente con `PopScope(canPop: false)`, `FLAG_KEEP_SCREEN_ON` y botón de cancelación visible sin scroll. |
-| **P02** | Normal | **Impacto moderado sin disparo crítico** | Perfil *Bici / Moto*, escudo activo; golpe leve sobre el dispositivo sin alcanzar severidad crítica. | El motor no debe abrir la cuenta regresiva SOS; debe clasificar el evento como moderado y solicitar confirmación preventiva en pantalla. | No se disparó la cuenta regresiva SOS; se mostró correctamente la tarjeta *"Impacto moderado detectado"* solicitando confirmación *"¿Estás bien?"*. | **Aprobada en dispositivo físico.** Validado también en `crash_detection_engine_test.dart` y `monitor_controller_flows_test.dart`. |
-| **P03** | Normal | **Centros de salud cercanos con GPS + OpenStreetMap** | Conexión a internet estable y ubicación/GPS activa; consulta en la pestaña **Hospitales** para listar centros en radio de 5 km. | Overpass y Nominatim devuelven centros de salud cercanos ordenados por distancia con decodificación UTF-8 y filtros operativos. | Tras migrar el mirror a `overpass.private.coffee` y añadir respaldo automático vía Nominatim Search (`7fda06b` / `ef3beca`), los centros de salud cercanos cargaron correctamente en el Redmi Note 12 con internet y ubicación activos. | **Aprobada en dispositivo físico.** Respaldada por diferenciación entre `ServiceUnavailableFailure` y `NetworkFailure`, caché TTL 60 s y `api_services_test.dart`. |
-| **P04** | Error | **Ubicación / GPS desactivada** | Ubicación del dispositivo desactivada al intentar consultar hospitales cercanos y al activar/alternar el escudo en el Monitor. | La app no se congela ni se cierra; informa claramente el estado del GPS, permite abrir Ajustes de ubicación y mantiene operable el monitoreo por sensores y el SOS manual. | Con el nuevo APK (`ef3beca`), la búsqueda de hospitales solicitó activar la ubicación y, al alternar el escudo en el Monitor, el botón mostró su indicador de carga y desplegó el diálogo emergente de ubicación desactivada (permitiendo ir a ajustes o continuar solo con sensores). | **Aprobada en dispositivo físico.** Incorporó timeouts defensivos en cancelación de streams, indicador de carga y diálogo emergente GPS (`7fda06b` / `ef3beca`), validado en pruebas de UI y controladores. |
-| **P05** | Error | **Modo avión / sin conexión a internet** | Dispositivo en modo avión durante la consulta de dirección/hospitales y la activación/disparo del flujo SOS. | Sin red, la app continúa operando sin bloquearse, informa la indisponibilidad de datos remotos y mantiene operativo el flujo SOS y el copiado del mensaje. | En modo avión no se pudo resolver dirección ni hospitales remotos, pero la aplicación no se bloqueó y permitió activar y lanzar el flujo SOS. | **Aprobada en dispositivo físico.** Respaldada además por caché TTL 60 s, watchdog de sensores de 3 s y reponderación sin giroscopio. |
+| **P01** | Normal | **Impacto crítico + cancelación** | *Bici / Moto*, escudo activo; caída controlada sobre cama y cancelación. | Dispara alarma/vibración y cuenta regresiva; cancelar detiene todo sin envíos. | Alarma, vibración y cuenta regresiva disparadas; cancelación sin llamadas ni SMS. | **Aprobada.** `PopScope(canPop: false)`, `FLAG_KEEP_SCREEN_ON`, botón sin scroll. |
+| **P02** | Normal | **Impacto moderado** | *Bici / Moto*, escudo activo; golpe leve bajo umbral crítico. | No abre cuenta regresiva; muestra confirmación preventiva. | Mostró *"Impacto moderado detectado"* (*"¿Estás bien?"*) sin lanzar SOS. | **Aprobada.** Cubierta en pruebas de motor y controlador. |
+| **P03** | Normal | **Centros cercanos (GPS + OSM)** | Internet y GPS activos; pestaña **Hospitales** (5 km). | Lista centros por distancia con UTF-8 y filtros. | Tras migrar espejo a `overpass.private.coffee` y agregar fallback Nominatim Search (`7fda06b`/`ef3beca`), cargó correctamente. | **Aprobada.** `ServiceUnavailableFailure` vs. `NetworkFailure`, caché 60 s, `api_services_test.dart`. |
+| **P04** | Error | **GPS desactivado** | Ubicación apagada al abrir Hospitales y alternar escudo en Monitor. | Sin congelamientos; informa estado GPS, permite abrir Ajustes y mantiene sensores/SOS manual. | Con APK `ef3beca`, Hospitales pidió GPS y el escudo mostró carga + diálogo emergente GPS (Ajustes o solo sensores). | **Aprobada.** Timeouts al cancelar streams, indicador de carga y diálogo GPS (`7fda06b`/`ef3beca`). |
+| **P05** | Error | **Modo avión / sin red** | Modo avión al consultar dirección/hospitales y disparar flujo SOS. | No se bloquea; informa indisponibilidad remota y mantiene SOS y copiado. | Sin dirección ni hospitales remotos, pero permitió activar y lanzar el flujo SOS sin bloqueos. | **Aprobada.** Caché 60 s, watchdog 3 s y degradación sin giroscopio. |
 
-> **Mejora visual adicional tras revisión física (`7fda06b`):** A partir de la inspección directa en pantalla del Xiaomi Redmi Note 12, se reforzó el contraste de tarjetas, insignias y etiquetas en la pantalla de **Historial** y se incrementó el tamaño tipográfico general en `AppTheme` para mejorar la legibilidad en condiciones de emergencia y exteriores (verificado en pruebas de layout `360x640` sin desbordamientos).
+*Ajuste visual (`7fda06b`):* se mejoró el contraste en **Historial** y la tipografía base en `AppTheme` tras revisión directa en el Redmi Note 12 (validado en tests `360x640`).
 
 ---
 
 ## 11. Decisiones Técnicas
 
-### Decisión 1: Motor determinista multi-sensor v2 con pre-buffer y reponderación sin giroscopio
+### 1. Motor determinista multi-sensor v2 con reponderación sin giroscopio
+- **Alternativas:** (a) umbral simple de fuerza G; (b) modelo TensorFlow Lite; (c) motor determinista multi-fase con pesos adaptativos.
+- **Elección:** `CrashDetectionEngine` v2 con pre-buffer (1,5 s), ventana post-impacto (2,5 s), `CrashScoreBreakdown` y reponderación sin giroscopio.
+- **Justificación:** un umbral simple genera falsos positivos y TFLite requiere datasets reales etiquetados perdiendo explicabilidad; el motor determinista es auditable, reproducible en tests y funciona en gama baja.
+- **Consecuencias:** requiere calibrar empíricamente los 3 perfiles (`2,2 G` / `2,8 G` / `3,5 G`), dejando margen para un clasificador ligero a futuro.
 
-- **Alternativas:** (a) Umbral simple únicamente sobre el módulo del acelerómetro (`gForce > X`); (b) Modelo de Machine Learning entrenado con TensorFlow Lite; (c) Motor determinista multi-fase con pre-buffer, ventana post-impacto y reponderación adaptativa.
-- **Elección:** Motor determinista multi-sensor v2 (`CrashDetectionEngine`) con pre-buffer de 1,5 s, ventana post-impacto de 2,5 s, desglose `CrashScoreBreakdown` (`0–100`) y pesos adaptativos cuando no existe giroscopio.
-- **Justificación:** Un umbral simple produce excesivos falsos positivos al soltar el teléfono o pasar un bache; un modelo TFLite requeriría datasets reales etiquetados de choques por vehículo y dificultaría explicar por qué disparó una alerta. El motor determinista es auditable, 100 % reproducible en pruebas unitarias y funciona incluso en celulares económicos sin giroscopio.
-- **Consecuencias:** Exige ajustar empíricamente los umbrales de los 3 perfiles (`2,2 G`, `2,8 G`, `3,5 G`) en pruebas de campo y deja margen futuro para complementar con un clasificador ML si se recolecta un dataset propio.
+### 2. `MethodChannel` nativo en Kotlin para alarma, vibración y pantalla encendida
+- **Alternativas:** (a) `SystemSound` / `HapticFeedback` de Flutter; (b) múltiples plugins de terceros; (c) `MethodChannel` nativo mínimo.
+- **Elección:** `crash_sos/alert_feedback` en `MainActivity.kt` con `ToneGenerator(STREAM_ALARM)`, `VibrationEffect` SOS y `FLAG_KEEP_SCREEN_ON`.
+- **Justificación:** `SystemSound` depende del volumen multimedia y suele ser inaudible; `STREAM_ALARM` asegura audibilidad real en <150 líneas de Kotlin sin dependencias externas.
+- **Consecuencias:** cubre Android (en tests absorbe `MissingPluginException`), pero requerirá puente en Swift para iOS.
 
-### Decisión 2: `MethodChannel` nativo en Kotlin para alarma audible, vibración SOS y pantalla encendida
+### 3. Despacho SOS asistido + guardrail anti-911 (`EmergencyDispatchGuard`)
+- **Alternativas:** (a) permisos `SEND_SMS` y `CALL_PHONE` con marcado automático al `911`; (b) intents asistidos regulados por un guardrail de dominio.
+- **Elección:** `url_launcher` con `EmergencyDispatchGuard` (dry-run en simulacros; solo `ACTION_DIAL` para `911/112/123/999` en eventos reales).
+- **Justificación:** previene llamadas accidentales a emergencias durante pruebas o falsos positivos y respeta políticas de permisos restringidos en Android.
+- **Consecuencias:** exige un toque final del usuario/socorrista para confirmar el envío, mitigado con la Tarjeta ICE visible en pantalla.
 
-- **Alternativas:** (a) Usar `SystemSound.play(SystemSoundType.alert)` y `HapticFeedback.heavyImpact()` de Flutter; (b) Agregar múltiples plugins de terceros para audio, vibración y wakelock; (c) Implementar un `MethodChannel` nativo mínimo (`crash_sos/alert_feedback`) en `MainActivity.kt`.
-- **Elección:** `MethodChannel` nativo (`crash_sos/alert_feedback`) usando `ToneGenerator` sobre `AudioManager.STREAM_ALARM`, `VibrationEffect.createWaveform` con patrón SOS y `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON`.
-- **Justificación:** `SystemSoundType.alert` resulta inaudible o inexistente en numerosos fabricantes Android y depende del volumen multimedia/notificaciones; `STREAM_ALARM` asegura audibilidad real en emergencia con menos de 150 líneas de Kotlin, sin dependencias nativas externas propensas a romper Gradle.
-- **Consecuencias:** La implementación nativa actual cubre Android (`MainActivity.kt`); en otras plataformas (Web/pruebas unitarias) `DeviceAlertFeedbackService` absorbe `MissingPluginException` de forma segura, pero requeriría un canal equivalente en Swift si en el futuro se compila para iOS.
-
-### Decisión 3: Despacho SOS asistido + guardrail de dominio anti-911 (`EmergencyDispatchGuard`)
-
-- **Alternativas:** (a) Solicitar permisos peligrosos `SEND_SMS` y `CALL_PHONE` para enviar SMS y llamar al `911` automáticamente sin intervención; (b) Delegar a intents asistidos del sistema (`sms:`, `https://wa.me/`, `tel:` / `ACTION_DIAL`) gobernados por un guardrail de dominio explícito.
-- **Elección:** Despacho asistido mediante `url_launcher` combinado con `EmergencyDispatchGuard` que bloquea todo despacho externo real en simulaciones (dry-run) y restringe los números de emergencia (`911/112/123/999`) exclusivamente a marcación asistida (`ACTION_DIAL`) en eventos reales.
-- **Justificación:** Evita llamadas accidentales a líneas públicas de emergencia durante el desarrollo, pruebas de laboratorio o falsos positivos; además cumple políticas de privacidad y permisos de Google Play que restringen `SEND_SMS`/`CALL_PHONE` a apps predeterminadas de telefonía.
-- **Consecuencias:** En una emergencia real donde la víctima esté completamente inconsciente, el envío del mensaje o la confirmación de llamada requiere un toque final en el sistema operativo (mitigado parcialmente por la Tarjeta Médica ICE visible en pantalla para socorristas).
-
-### Decisión 4: APIs abiertas de OpenStreetMap (con failover y caché) + almacenamiento cifrado local
-
-- **Alternativas:** (a) Google Maps Platform (Places + Geocoding) y respaldo en Firebase/nube; (b) APIs abiertas de OpenStreetMap (**Nominatim** + **Overpass** con servidor espejo y caché 60 s) y almacenamiento local cifrado (`EncryptedSharedPreferences`) con `allowBackup="false"`.
-- **Elección:** OpenStreetMap sin claves propietarias + `FlutterSecureProfileStorage` y `SecureHistoryStorage` respaldados por Android Keystore, más configuración sobreescribible vía `--dart-define`.
-- **Justificación:** Elimina facturación y exposición de API keys en el repositorio académico, evita enviar historiales médicos y coordenadas personales a servidores de terceros y protege los datos en reposo frente a extracciones por ADB backup.
-- **Consecuencias:** Nominatim y Overpass aplican límites de tasa (`HTTP 429`) y latencia variable; por ello se incorporó caché en memoria de 60 s, timeout de 12 s, servidor espejo (`overpass.private.coffee`), respaldo automático vía Nominatim Search y uso de coordenadas GPS puras ante falta de red.
+### 4. OpenStreetMap con failover/caché + cifrado local
+- **Alternativas:** (a) Google Maps Platform + Firebase; (b) OpenStreetMap (Nominatim + Overpass con espejo/fallback y caché 60 s) + almacenamiento local cifrado.
+- **Elección:** APIs abiertas OSM vía `--dart-define` y `EncryptedSharedPreferences` (Keystore) con `allowBackup="false"`.
+- **Justificación:** elimina costos y llaves privadas en el repo, mantiene los datos médicos fuera de terceros y evita extracciones por ADB backup.
+- **Consecuencias:** OSM aplica límites `HTTP 429` y latencia variable, mitigados con caché 60 s, espejo `overpass.private.coffee`, fallback Nominatim Search y respaldo a coordenadas GPS.
 
 ---
 
 ## 12. Uso Responsable de IA
 
-Durante el desarrollo se utilizaron asistentes de IA generativa como apoyo para análisis arquitectónico, revisión de casos borde, revisión de seguridad y redacción de pruebas automatizadas. Toda sugerencia fue auditada manualmente contra la documentación oficial de Flutter/Android y validada mediante compilación, análisis estático (`flutter analyze`) y pruebas unitarias/de widgets (`flutter test`).
+Se emplearon asistentes de IA para revisión arquitectónica, casos borde y redacción de pruebas; toda sugerencia se contrastó con documentación oficial y se validó con `flutter analyze` y `flutter test`.
 
 | Consulta o problema | Evaluación | Decisión | Validación |
 | --- | --- | --- | --- |
-| **1. Cómo emitir alarma sonora durante la cuenta regresiva SOS en Flutter** | La propuesta inicial sugería `SystemSound.play(SystemSoundType.alert)` para evitar código nativo. Al revisar el comportamiento en Android, el sonido depende del canal del sistema y suele ser inaudible o nulo en varios dispositivos. | **Descartada.** Se reemplazó por un `MethodChannel` nativo en Kotlin (`MainActivity.kt`) con `ToneGenerator(AudioManager.STREAM_ALARM, 100)`, vibración patrón SOS y `FLAG_KEEP_SCREEN_ON`. | Verificado con `alert_feedback_service_test.dart` y revisión directa de `MainActivity.kt` (commit `f23bc33`). |
-| **2. Reducir falsos positivos por golpes en escritorio y soportar teléfonos sin giroscopio** | Una fórmula lineal fija con peso constante para el giroscopio penalizaba a celulares sin giroscopio (nunca alcanzaban severidad crítica) y elevaba falsos positivos al apoyar fuerte el teléfono sobre una mesa. | **Modificada.** Se rediseñó el algoritmo incorporando pre-buffer de 1,5 s (caída libre y ángulo de postura), regla `staticPersonalTap` y reponderación adaptativa cuando `gyroscopeAvailable == false`. | Verificado con 11 escenarios deterministas en `crash_detection_engine_test.dart` (commit `0636cdd`). |
-| **3. Formateo del URI SMS y lectura de teléfonos en nodos de OpenStreetMap** | El borrador con `Uri(scheme: 'sms', queryParameters: {'body': ...})` codificaba los espacios como `+` en varios clientes SMS Android, y muchos nodos OSM traen varios números concatenados (`+593 2 222-2222; +593 2 333-3333`) que rompían `tel:`. | **Modificada.** Se cambió el URI SMS a `query: 'body=${Uri.encodeComponent(message)}'` (`%20`) y se implementó `extractPrimaryPhone` para dividir por `[;,/|]` y normalizar el primer teléfono válido. | Verificado con 9 pruebas unitarias en `sos_dispatch_service_test.dart` (commit `e787de3`). |
-| **4. Envío automático directo de llamada al 911 al llegar el contador a `0 s`** | Una sugerencia planteaba usar `ACTION_CALL` con permiso `CALL_PHONE` para marcar automáticamente al `911`. En pruebas académicas y ante falsos positivos esto supone un riesgo legal y operativo grave. | **Descartada.** Se impuso `ACTION_DIAL` (marcador asistido) y el guardrail `EmergencyDispatchGuard`, bloqueando totalmente despachos reales en modo simulacro y bloqueando SMS/WhatsApp hacia `911/112/123/999`. | Verificado con 7 pruebas en `emergency_dispatch_guard_test.dart` y flujos en `monitor_controller_flows_test.dart` (commit `a598e76`). |
+| **1. Alarma sonora en cuenta regresiva SOS** | Sugirió `SystemSound.play(SystemSoundType.alert)`, pero en Android depende del canal del sistema y suele resultar inaudible. | **Descartada.** Reemplazada por `MethodChannel` en Kotlin (`STREAM_ALARM`, vibración SOS y `FLAG_KEEP_SCREEN_ON`). | `alert_feedback_service_test.dart` y revisión de `MainActivity.kt` (`f23bc33`). |
+| **2. Falsos positivos en mesa y equipos sin giroscopio** | Una fórmula lineal con peso fijo para giroscopio impedía score crítico sin ese sensor y disparaba alertas al apoyar el equipo. | **Modificada.** Se agregó pre-buffer 1,5 s, regla `staticPersonalTap` y reponderación con `gyroscopeAvailable == false`. | 11 escenarios en `crash_detection_engine_test.dart` (`0636cdd`). |
+| **3. URI SMS y múltiples teléfonos en OSM** | `Uri(scheme: 'sms', queryParameters: ...)` codificaba espacios como `+` y varios nodos OSM concatenaban números (`;`, `/`) rompiendo `tel:`. | **Modificada.** Se usó `body=${Uri.encodeComponent(message)}` (`%20`) y `extractPrimaryPhone` para normalizar el primer teléfono válido. | 9 pruebas en `sos_dispatch_service_test.dart` (`e787de3`). |
+| **4. Llamada automática al `911` en `0 s`** | Propuso `ACTION_CALL` (`CALL_PHONE`) automático al `911`, con riesgo operativo grave en pruebas y falsos positivos. | **Descartada.** Se impuso `ACTION_DIAL` y `EmergencyDispatchGuard` bloqueando envíos en simulacro y SMS/WA al `911/112/123/999`. | 7 pruebas en `emergency_dispatch_guard_test.dart` y flujos (`a598e76`). |
 
 ---
 
 ## 13. Reflexión, Limitaciones y Mejoras Futuras
 
 ### Dificultades Encontradas
-
-- **Concurrencia y ciclo de vida en `MonitorController`:** Coordinar streams de acelerómetro/giroscopio, stream de velocidad GPS, temporizador de cuenta regresiva y enriquecimiento asíncrono de red sin *race conditions* ni llamadas a `notifyListeners()` tras `dispose()` requirió identificadores de sesión (`_monitorSessionId`, `_alertSessionId`) y limpieza estricta de suscripciones.
-- **Inconsistencia de datos abiertos en OSM:** Nombres con tildes/eñes mal decodificados si no se usa `utf8.decode(response.bodyBytes)`, múltiples teléfonos en una sola etiqueta y picos de latencia/`HTTP 429` en Overpass.
-- **Adaptación a pantallas compactas:** En dispositivos estrechos (`360 dp`) con escalado de fuente, varias tarjetas y encabezados de la cuenta regresiva y alertas moderadas requerían `Wrap`, `Flexible`, `FittedBox` y `TextOverflow.ellipsis` para evitar *overflows*.
+- **Concurrencia en `MonitorController`:** coordinar streams de sensores, GPS, temporizador y red sin *race conditions* ni `notifyListeners()` tras `dispose()` exigió IDs de sesión y timeouts defensivos al cancelar.
+- **Datos heterogéneos en OSM:** tildes rotas sin `utf8.decode`, múltiples teléfonos por nodo y respuestas `HTTP 429` o caídas intermitentes en Overpass.
+- **Pantallas compactas (`360 dp`):** texto escalado en tarjetas/encabezados requirió `Wrap`, `Flexible`, `FittedBox` y `TextOverflow.ellipsis` para evitar *overflows*.
 
 ### Limitaciones Actuales
-
-- **Monitoreo en primer plano:** El escudo de sensores opera mientras la aplicación permanece activa en pantalla (`FLAG_KEEP_SCREEN_ON` durante alertas), sin un *Foreground Service* nativo persistente con pantalla bloqueada.
-- **Confirmación manual en el despacho:** Por seguridad y políticas de Android, SMS, WhatsApp y llamada utilizan intents asistidos del sistema operativo (no envío silencioso en segundo plano).
-- **Dependencia de red para dirección y hospitales:** Sin internet no es posible resolver direcciones Nominatim ni consultar nuevos centros en Overpass (aunque la app conserva coordenadas GPS puras, caché reciente de 60 s y ficha médica ICE).
-- **Firma de compilación:** El bloque `release` de `build.gradle.kts` utiliza temporalmente firma de depuración para facilitar compilación e instalación académica; para publicación en tienda requiere keystore de producción dedicado.
+- **Primer plano:** el monitoreo opera con la app activa (sin *Foreground Service* con pantalla bloqueada).
+- **Despacho asistido:** SMS, WhatsApp y llamada requieren confirmación final en el sistema operativo.
+- **Sin conexión:** sin red no se resuelven direcciones ni nuevos centros (se conservan coordenadas GPS, caché 60 s y Tarjeta ICE).
+- **Firma release:** usa firma de depuración temporal para entrega académica; producción requiere keystore dedicado.
 
 ### Alternativas Descartadas
-
-- **Envío/llamada silenciosa (`SEND_SMS` / `CALL_PHONE`):** Descartado por riesgo de llamadas falsas al `911` y restricciones de permisos sensibles en Android.
-- **Backend propio en la nube para ficha médica:** Descartado para evitar exponer datos personales/médicos sensibles y permitir operación autónoma sin cuenta ni servidor.
-- **Dependencia de Google Places API:** Descartada para mantener el proyecto reproducible sin tarjetas de crédito ni llaves privadas.
+- **`SEND_SMS` / `CALL_PHONE` automáticos:** riesgo de llamadas falsas al `911` y restricciones de permisos Android.
+- **Backend en la nube para ficha médica:** exposición innecesaria de datos personales y dependencia de servidor.
+- **Google Places API:** costo y gestión de llaves privadas en un repositorio académico.
 
 ### Mejoras Futuras
-
-1. Implementar un **Android Foreground Service** con notificación persistente para mantener la detección activa con pantalla apagada.
-2. Integrar un mapa interactivo con caché offline de tiles y hospitales frecuentes en la zona del usuario.
-3. Recolectar trazas anónimas controladas (frenados, baches, caídas en bicicleta) para calibrar perfiles y evaluar un clasificador híbrido ligero.
-4. Configurar firma release con keystore gestionado por variables de entorno y pipeline CI para generar el APK en GitHub Releases.
+1. Implementar **Android Foreground Service** para monitorear con pantalla bloqueada.
+2. Añadir mapa interactivo con caché offline de tiles y centros habituales.
+3. Recolectar trazas anónimas para calibrar umbrales y evaluar un clasificador híbrido ligero.
+4. Configurar firma release con keystore por variables de entorno y CI hacia GitHub Releases.
 
 ### Aprendizajes Clave para la Evaluación (16 de diciembre)
-
-- Diseñar **primero el dominio puro y determinista** (`CrashDetectionEngine`, `EmergencyDispatchGuard`, `SosMessageBuilder`) permite probar casos críticos y errores con rapidez sin depender de hardware en cada iteración.
-- Contemplar desde el inicio los **modos de fallo reales** (sin giroscopio, GPS apagado, permisos denegados, HTTP 429, sin red, teléfonos mal formateados y pantallas de 360 dp) evita bloqueos y errores no controlados durante el uso real.
-- Combinar la **suite automatizada (121/121)** con **validación en dispositivo físico real** permitió detectar y corregir problemas que no aparecen en emuladores (congelamiento al alternar el escudo sin GPS, disponibilidad de Overpass y contraste en pantalla).
+- Diseñar primero un **dominio puro y determinista** (`CrashDetectionEngine`, `EmergencyDispatchGuard`, `SosMessageBuilder`) agiliza las pruebas sin depender de hardware.
+- Prever **modos de fallo reales** (sin giroscopio, GPS apagado, permisos denegados, HTTP 429, sin red, `360 dp`) evita bloqueos en uso real.
+- Combinar **suite automatizada (`121/121`)** con **pruebas en dispositivo físico** detectó fallos invisibles en emulador (bloqueo del escudo sin GPS, disponibilidad de Overpass y contraste).
