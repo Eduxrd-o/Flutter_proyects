@@ -79,9 +79,10 @@ class HistoryController extends ChangeNotifier {
           if (i == index) record else _incidents[i],
       ];
     } else {
-      updated = [record, ..._incidents]
-          .take(AppConfig.maxHistoryItems)
-          .toList(growable: false);
+      updated = [
+        record,
+        ..._incidents,
+      ].take(AppConfig.maxHistoryItems).toList(growable: false);
     }
     _incidents = updated;
     _error = null;

@@ -4,10 +4,7 @@ import 'package:crash_sos/models/crash_assessment.dart';
 import 'package:crash_sos/models/sensitivity_profile.dart';
 import 'package:crash_sos/models/sensor_sample.dart';
 
-enum DetectionPhase {
-  monitoring,
-  verifyingPostImpact,
-}
+enum DetectionPhase { monitoring, verifyingPostImpact }
 
 /// Regla de negocio propia: Motor multi-sensor de detección y clasificación
 /// de impactos con pre-buffer de caída/postura, ventana post-impacto
@@ -104,7 +101,8 @@ class CrashDetectionEngine {
         _preImpactBuffer.clear();
       }
 
-      final bool inCooldown = !isSimulated &&
+      final bool inCooldown =
+          !isSimulated &&
           _lastAssessmentTimestamp != null &&
           sample.timestamp.difference(_lastAssessmentTimestamp!) <
               cooldownDuration;
@@ -113,23 +111,25 @@ class CrashDetectionEngine {
         _phase = DetectionPhase.verifyingPostImpact;
         _impactTimestamp = sample.timestamp;
         _peakGForce = sample.gForce;
-        _peakAngularVelocity =
-            gyroscopeAvailable ? sample.angularVelocity : 0.0;
+        _peakAngularVelocity = gyroscopeAvailable
+            ? sample.angularVelocity
+            : 0.0;
 
         if (_lastSpeed != null && _lastSpeedTimestamp != null) {
           final speedAge = sample.timestamp.difference(_lastSpeedTimestamp!);
-          _preImpactSpeed =
-              (!speedAge.isNegative && speedAge <= speedSampleTtl)
-                  ? _lastSpeed
-                  : null;
+          _preImpactSpeed = (!speedAge.isNegative && speedAge <= speedSampleTtl)
+              ? _lastSpeed
+              : null;
         } else {
           _preImpactSpeed = null;
         }
 
-        _preImpactSnapshot = _preImpactBuffer.where((s) {
-          final age = sample.timestamp.difference(s.timestamp);
-          return !age.isNegative && age <= preImpactBufferDuration;
-        }).toList(growable: false);
+        _preImpactSnapshot = _preImpactBuffer
+            .where((s) {
+              final age = sample.timestamp.difference(s.timestamp);
+              return !age.isNegative && age <= preImpactBufferDuration;
+            })
+            .toList(growable: false);
 
         _postImpactSamples
           ..clear()
@@ -170,8 +170,10 @@ class CrashDetectionEngine {
 
     _peakGForce = math.max(_peakGForce, sample.gForce);
     if (gyroscopeAvailable) {
-      _peakAngularVelocity =
-          math.max(_peakAngularVelocity, sample.angularVelocity);
+      _peakAngularVelocity = math.max(
+        _peakAngularVelocity,
+        sample.angularVelocity,
+      );
     }
     _postImpactSamples.add(sample);
 
@@ -267,11 +269,13 @@ class CrashDetectionEngine {
     double? finalSpeed;
 
     if (analysisSamples.isNotEmpty) {
-      meanGDeviation = analysisSamples
+      meanGDeviation =
+          analysisSamples
               .map((s) => (s.gForce - 1.0).abs())
               .reduce((a, b) => a + b) /
           analysisSamples.length;
-      meanAngularPost = analysisSamples
+      meanAngularPost =
+          analysisSamples
               .map((s) => s.angularVelocity)
               .reduce((a, b) => a + b) /
           analysisSamples.length;
@@ -286,10 +290,12 @@ class CrashDetectionEngine {
 
     final bool hasEnoughPostSamples =
         settledSamples.length >= minPostImpactSamples;
-    final bool postImpactStillness = hasEnoughPostSamples &&
+    final bool postImpactStillness =
+        hasEnoughPostSamples &&
         meanGDeviation <= 0.22 &&
         (!gyroscopeAvailable || meanAngularPost <= 0.85);
-    final bool continuedNormalMotion = analysisSamples.isNotEmpty &&
+    final bool continuedNormalMotion =
+        analysisSamples.isNotEmpty &&
         (meanGDeviation >= 0.30 ||
             (gyroscopeAvailable && meanAngularPost >= 1.35));
     final bool suddenSpeedDrop = _isSuddenSpeedDrop(
@@ -297,8 +303,9 @@ class CrashDetectionEngine {
       finalSpeed: finalSpeed,
     );
 
-    final bool freeFallDetected =
-        _preImpactSnapshot.any((s) => s.gForce < freeFallThresholdG);
+    final bool freeFallDetected = _preImpactSnapshot.any(
+      (s) => s.gForce < freeFallThresholdG,
+    );
     final _OrientationResult orientation = _computeOrientationChange(
       preSamples: _preImpactSnapshot,
       postSamples: settledSamples.isNotEmpty ? settledSamples : analysisSamples,
@@ -309,7 +316,8 @@ class CrashDetectionEngine {
         ? _peakAngularVelocity / _profile.gyroThresholdRadPerSec
         : 0.0;
 
-    final bool staticPersonalTap = _profile == SensitivityProfile.personalFall &&
+    final bool staticPersonalTap =
+        _profile == SensitivityProfile.personalFall &&
         orientation.hasReference &&
         orientation.angleDeg < 20.0 &&
         !freeFallDetected &&
@@ -471,8 +479,9 @@ class CrashDetectionEngine {
     postZ /= postSamples.length;
 
     final double normPre = math.sqrt(preX * preX + preY * preY + preZ * preZ);
-    final double normPost =
-        math.sqrt(postX * postX + postY * postY + postZ * postZ);
+    final double normPost = math.sqrt(
+      postX * postX + postY * postY + postZ * postZ,
+    );
     if (normPre < 1e-3 || normPost < 1e-3) {
       return const _OrientationResult(hasReference: false, angleDeg: 0.0);
     }

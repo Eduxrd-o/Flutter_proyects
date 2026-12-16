@@ -35,11 +35,12 @@ class IncidentRecord {
     this.nearestHospitalName,
     bool isSimulated = false,
     DetectionSource? source,
-  })  : source = source ??
-            (isSimulated
-                ? DetectionSource.simulated
-                : DetectionSource.automatic),
-        isSimulated = isSimulated || source == DetectionSource.simulated;
+  }) : source =
+           source ??
+           (isSimulated
+               ? DetectionSource.simulated
+               : DetectionSource.automatic),
+       isSimulated = isSimulated || source == DetectionSource.simulated;
 
   final String id;
   final DateTime timestamp;
@@ -62,21 +63,21 @@ class IncidentRecord {
       GeoUtils.isValidCoordinate(latitude!, longitude!);
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'timestamp': timestamp.toIso8601String(),
-        'severity': severity.name,
-        'severityScore': severityScore,
-        'peakGForce': peakGForce,
-        'peakAngularVelocity': peakAngularVelocity,
-        'outcome': outcome.name,
-        'reason': reason,
-        'latitude': latitude,
-        'longitude': longitude,
-        'address': address,
-        'nearestHospitalName': nearestHospitalName,
-        'isSimulated': isSimulated,
-        'source': source.name,
-      };
+    'id': id,
+    'timestamp': timestamp.toIso8601String(),
+    'severity': severity.name,
+    'severityScore': severityScore,
+    'peakGForce': peakGForce,
+    'peakAngularVelocity': peakAngularVelocity,
+    'outcome': outcome.name,
+    'reason': reason,
+    'latitude': latitude,
+    'longitude': longitude,
+    'address': address,
+    'nearestHospitalName': nearestHospitalName,
+    'isSimulated': isSimulated,
+    'source': source.name,
+  };
 
   factory IncidentRecord.fromJson(Map<Object?, Object?> rawJson) {
     final json = Map<String, dynamic>.from(rawJson);
@@ -85,7 +86,8 @@ class IncidentRecord {
     final parsedSource = DetectionSource.tryFromName(json['source'] as String?);
     return IncidentRecord(
       id: (json['id'] as String?) ?? '',
-      timestamp: DateTime.tryParse((json['timestamp'] as String?) ?? '') ??
+      timestamp:
+          DateTime.tryParse((json['timestamp'] as String?) ?? '') ??
           DateTime.now(),
       severity: CrashSeverity.fromName(json['severity'] as String?),
       severityScore: rawScore.clamp(0, 100),

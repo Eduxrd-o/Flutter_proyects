@@ -27,12 +27,7 @@ class EmergencyDispatchGuard {
   static const String channelWhatsApp = 'whatsapp';
   static const String channelCall = 'call';
 
-  static const Set<String> emergencyNumbers = {
-    '911',
-    '112',
-    '123',
-    '999',
-  };
+  static const Set<String> emergencyNumbers = {'911', '112', '123', '999'};
 
   static bool isEmergencyNumber(String phone) {
     final digits = Validators.normalizePhone(phone).replaceAll('+', '');

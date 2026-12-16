@@ -16,12 +16,11 @@ abstract class HistoryStorageService {
 /// cifrado mediante el almacenamiento seguro del sistema operativo.
 class SecureHistoryStorage implements HistoryStorageService {
   SecureHistoryStorage({FlutterSecureStorage? storage})
-      : _storage = storage ??
-            const FlutterSecureStorage(
-              aOptions: AndroidOptions(
-                encryptedSharedPreferences: true,
-              ),
-            );
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+          );
 
   static const String _historyKey = 'crash_sos_incident_history_secure_v1';
 

@@ -24,8 +24,8 @@ class GForceGauge extends StatelessWidget {
     final Color barColor = currentG >= thresholdG
         ? AppTheme.emergencyRed
         : currentG >= thresholdG * 0.7
-            ? AppTheme.warningAmber
-            : AppTheme.safeGreen;
+        ? AppTheme.warningAmber
+        : AppTheme.safeGreen;
 
     return Semantics(
       container: true,

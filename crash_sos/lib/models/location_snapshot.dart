@@ -46,20 +46,21 @@ class LocationSnapshot {
   }
 
   Map<String, dynamic> toJson() => {
-        'latitude': latitude,
-        'longitude': longitude,
-        'timestamp': timestamp.toIso8601String(),
-        'accuracyMeters': accuracyMeters,
-        'speedMetersPerSecond': speedMetersPerSecond,
-        'address': address,
-        'isCached': isCached,
-      };
+    'latitude': latitude,
+    'longitude': longitude,
+    'timestamp': timestamp.toIso8601String(),
+    'accuracyMeters': accuracyMeters,
+    'speedMetersPerSecond': speedMetersPerSecond,
+    'address': address,
+    'isCached': isCached,
+  };
 
   factory LocationSnapshot.fromJson(Map<String, dynamic> json) {
     return LocationSnapshot(
       latitude: (json['latitude'] as num?)?.toDouble() ?? 0.0,
       longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
-      timestamp: DateTime.tryParse((json['timestamp'] as String?) ?? '') ??
+      timestamp:
+          DateTime.tryParse((json['timestamp'] as String?) ?? '') ??
           DateTime.now(),
       accuracyMeters: (json['accuracyMeters'] as num?)?.toDouble(),
       speedMetersPerSecond: (json['speedMetersPerSecond'] as num?)?.toDouble(),

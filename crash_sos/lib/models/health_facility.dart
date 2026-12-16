@@ -50,16 +50,16 @@ class HealthFacility {
   final bool isEmergency24h;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'type': type.name,
-        'latitude': latitude,
-        'longitude': longitude,
-        'distanceKm': distanceKm,
-        'address': address,
-        'phone': phone,
-        'isEmergency24h': isEmergency24h,
-      };
+    'id': id,
+    'name': name,
+    'type': type.name,
+    'latitude': latitude,
+    'longitude': longitude,
+    'distanceKm': distanceKm,
+    'address': address,
+    'phone': phone,
+    'isEmergency24h': isEmergency24h,
+  };
 
   factory HealthFacility.fromJson(Map<String, dynamic> json) {
     return HealthFacility(

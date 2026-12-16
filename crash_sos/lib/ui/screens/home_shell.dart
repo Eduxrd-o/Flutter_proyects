@@ -46,9 +46,7 @@ class _HomeShellState extends State<HomeShell> {
     );
 
     final screens = [
-      MonitorScreen(
-        onNavigateToProfile: () => _onTabSelected(3),
-      ),
+      MonitorScreen(onNavigateToProfile: () => _onTabSelected(3)),
       const NearbyHospitalsScreen(),
       const HistoryScreen(),
       const ProfileScreen(),
@@ -110,10 +108,7 @@ class _HomeShellState extends State<HomeShell> {
                     ),
                 ],
               ),
-              body: IndexedStack(
-                index: _selectedIndex,
-                children: screens,
-              ),
+              body: IndexedStack(index: _selectedIndex, children: screens),
               bottomNavigationBar: NavigationBar(
                 selectedIndex: _selectedIndex,
                 onDestinationSelected: _onTabSelected,
@@ -143,10 +138,7 @@ class _HomeShellState extends State<HomeShell> {
             ),
           ),
         ),
-        if (hasActiveAlert)
-          const Positioned.fill(
-            child: SosCountdownScreen(),
-          ),
+        if (hasActiveAlert) const Positioned.fill(child: SosCountdownScreen()),
       ],
     );
   }

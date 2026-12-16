@@ -53,8 +53,8 @@ class _MonitorScreenState extends State<MonitorScreen> {
     final Color statusColor = monitor.sensorUnavailable
         ? AppTheme.warningAmber
         : isActive
-            ? AppTheme.safeGreen
-            : theme.colorScheme.outline;
+        ? AppTheme.safeGreen
+        : theme.colorScheme.outline;
 
     return ListView(
       controller: _scrollController,
@@ -262,8 +262,8 @@ class _MonitorScreenState extends State<MonitorScreen> {
                             monitor.sensorUnavailable
                                 ? 'Sensores no disponibles'
                                 : isActive
-                                    ? 'Escudo Crash SOS Activo'
-                                    : 'Monitoreo en Pausa',
+                                ? 'Escudo Crash SOS Activo'
+                                : 'Monitoreo en Pausa',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -391,8 +391,10 @@ class _MonitorScreenState extends State<MonitorScreen> {
         // Panel de simulación controlada para laboratorio / sustentación
         Card(
           child: ExpansionTile(
-            leading:
-                const Icon(Icons.science_outlined, color: AppTheme.infoBlue),
+            leading: const Icon(
+              Icons.science_outlined,
+              color: AppTheme.infoBlue,
+            ),
             title: const Text(
               'Simulador de Pruebas (Laboratorio)',
               style: TextStyle(fontWeight: FontWeight.bold),
@@ -426,8 +428,7 @@ class _MonitorScreenState extends State<MonitorScreen> {
                     monitor.simulateModerateFall();
                     _scrollToTop();
                     _showFeedbackSnackBar(
-                      monitor.lastStatusFeedback ??
-                          'Caída moderada simulada: revisa la tarjeta "¿Estás bien?" en la parte superior.',
+                      monitor.lastStatusFeedback ?? 'Caída moderada simulada: revisa la tarjeta "¿Estás bien?" en la parte superior.',
                     );
                   },
                   icon: const Icon(Icons.warning_amber_rounded),
@@ -442,8 +443,7 @@ class _MonitorScreenState extends State<MonitorScreen> {
                     monitor.simulatePocketFalsePositive();
                     _scrollToTop();
                     _showFeedbackSnackBar(
-                      monitor.lastStatusFeedback ??
-                          'Falso positivo filtrado: no se activó la alerta SOS.',
+                      monitor.lastStatusFeedback ?? 'Falso positivo filtrado: no se activó la alerta SOS.',
                     );
                   },
                   icon: const Icon(Icons.filter_alt_outlined),

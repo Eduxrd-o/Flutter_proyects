@@ -62,7 +62,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           decoration: BoxDecoration(
             color: AppTheme.safeGreen.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.safeGreen.withValues(alpha: 0.3)),
+            border: Border.all(
+              color: AppTheme.safeGreen.withValues(alpha: 0.3),
+            ),
           ),
           child: const Row(
             children: [
@@ -144,72 +146,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   )
                 else
-                  ...ctrl.profile.contacts.indexed.map(
-                    (entry) {
-                      final (index, contact) = entry;
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: CircleAvatar(
-                          backgroundColor:
-                              AppTheme.emergencyRed.withValues(alpha: 0.14),
-                          child: const Icon(
-                            Icons.contact_phone_outlined,
-                            color: AppTheme.emergencyRed,
-                          ),
+                  ...ctrl.profile.contacts.indexed.map((entry) {
+                    final (index, contact) = entry;
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        backgroundColor: AppTheme.emergencyRed.withValues(
+                          alpha: 0.14,
                         ),
-                        title: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                contact.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
+                        child: const Icon(
+                          Icons.contact_phone_outlined,
+                          color: AppTheme.emergencyRed,
+                        ),
+                      ),
+                      title: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              contact.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (index == 0) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.safeGreen.withValues(
+                                  alpha: 0.14,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Text(
+                                'Principal',
+                                style: TextStyle(
+                                  color: AppTheme.safeGreen,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
-                            if (index == 0) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.safeGreen
-                                      .withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Text(
-                                  'Principal',
-                                  style: TextStyle(
-                                    color: AppTheme.safeGreen,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
                           ],
-                        ),
-                        subtitle: Text(
-                          '${contact.relationship} • ${Validators.maskPhone(contact.phone)}',
-                        ),
-                        trailing: IconButton(
-                          tooltip: 'Eliminar contacto',
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: ctrl.isSaving
-                              ? null
-                              : () => _confirmRemoveContact(
-                                    context,
-                                    ctrl,
-                                    contact,
-                                  ),
-                        ),
-                      );
-                    },
-                  ),
+                        ],
+                      ),
+                      subtitle: Text(
+                        '${contact.relationship} • ${Validators.maskPhone(contact.phone)}',
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Eliminar contacto',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: ctrl.isSaving
+                            ? null
+                            : () =>
+                                  _confirmRemoveContact(context, ctrl, contact),
+                      ),
+                    );
+                  }),
               ],
             ),
           ),

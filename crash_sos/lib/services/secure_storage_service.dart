@@ -13,12 +13,11 @@ abstract class SecureStorageService {
 /// mediante cifrado del sistema operativo (Android Keystore / EncryptedSharedPreferences).
 class FlutterSecureProfileStorage implements SecureStorageService {
   FlutterSecureProfileStorage({FlutterSecureStorage? storage})
-      : _storage = storage ??
-            const FlutterSecureStorage(
-              aOptions: AndroidOptions(
-                encryptedSharedPreferences: true,
-              ),
-            );
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+          );
 
   static const String _profileKey = 'crash_sos_emergency_profile_v1';
 

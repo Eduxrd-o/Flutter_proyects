@@ -22,9 +22,9 @@ class OverpassNearbyHealthService implements NearbyHealthApiService {
     http.Client? client,
     this.cacheTtl = const Duration(seconds: 60),
     DateTime Function()? clock,
-  })  : _client = client ?? http.Client(),
-        _ownsClient = client == null,
-        _clock = clock ?? DateTime.now;
+  }) : _client = client ?? http.Client(),
+       _ownsClient = client == null,
+       _clock = clock ?? DateTime.now;
 
   static const int _maxCacheEntries = 30;
 
@@ -47,7 +47,9 @@ class OverpassNearbyHealthService implements NearbyHealthApiService {
     int radiusMeters = AppConfig.nearbySearchRadiusMeters,
   }) async {
     if (!GeoUtils.isValidCoordinate(latitude, longitude)) {
-      throw const ValidationFailure('Coordenadas GPS inválidas para buscar centros médicos.');
+      throw const ValidationFailure(
+        'Coordenadas GPS inválidas para buscar centros médicos.',
+      );
     }
 
     final cacheKey =
@@ -63,7 +65,8 @@ class OverpassNearbyHealthService implements NearbyHealthApiService {
       }
     }
 
-    final query = '''
+    final query =
+        '''
 [out:json][timeout:7];
 (
   nwr["amenity"~"^(hospital|clinic|doctors)\$"](around:$radiusMeters,${latitude.toStringAsFixed(6)},${longitude.toStringAsFixed(6)});
@@ -79,15 +82,18 @@ out center qt 80;
     AppFailure? lastFailure;
     for (final endpoint in endpoints) {
       try {
-        final response = await _client.post(
-          Uri.parse(endpoint),
-          headers: const {
-            'User-Agent': AppConfig.userAgent,
-            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-            'Accept': 'application/json',
-          },
-          body: {'data': query},
-        ).timeout(AppConfig.apiTimeout);
+        final response = await _client
+            .post(
+              Uri.parse(endpoint),
+              headers: const {
+                'User-Agent': AppConfig.userAgent,
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json',
+              },
+              body: {'data': query},
+            )
+            .timeout(AppConfig.apiTimeout);
 
         if (response.statusCode == 429) {
           lastFailure = const NetworkFailure(
@@ -165,11 +171,13 @@ out center qt 80;
       final tags = item['tags'];
       if (tags is! Map<String, dynamic>) continue;
 
-      final double? lat = (item['lat'] as num?)?.toDouble() ??
+      final double? lat =
+          (item['lat'] as num?)?.toDouble() ??
           ((item['center'] is Map<String, dynamic>)
               ? (item['center']['lat'] as num?)?.toDouble()
               : null);
-      final double? lon = (item['lon'] as num?)?.toDouble() ??
+      final double? lon =
+          (item['lon'] as num?)?.toDouble() ??
           ((item['center'] is Map<String, dynamic>)
               ? (item['center']['lon'] as num?)?.toDouble()
               : null);
@@ -180,12 +188,15 @@ out center qt 80;
 
       final amenity = tags['amenity']?.toString();
       final type = HealthFacilityType.fromOsmAmenity(amenity);
-      final rawName = (tags['name'] ?? tags['official_name'])?.toString().trim();
+      final rawName = (tags['name'] ?? tags['official_name'])
+          ?.toString()
+          .trim();
       final name = (rawName != null && rawName.isNotEmpty)
           ? rawName
           : '${type.label} sin nombre registrado';
 
-      final dedupKey = '${name.toLowerCase()}_${lat.toStringAsFixed(3)}_${lon.toStringAsFixed(3)}';
+      final dedupKey =
+          '${name.toLowerCase()}_${lat.toStringAsFixed(3)}_${lon.toStringAsFixed(3)}';
       if (seenNames.contains(dedupKey)) continue;
       seenNames.add(dedupKey);
 
@@ -198,20 +209,21 @@ out center qt 80;
 
       final street = tags['addr:street']?.toString().trim();
       final houseNumber = tags['addr:housenumber']?.toString().trim();
-      final fullAddress = tags['addr:full']?.toString().trim() ??
+      final fullAddress =
+          tags['addr:full']?.toString().trim() ??
           (street != null && street.isNotEmpty
               ? (houseNumber != null && houseNumber.isNotEmpty
-                  ? '$street $houseNumber'
-                  : street)
+                    ? '$street $houseNumber'
+                    : street)
               : null);
 
-      final phone = (tags['phone'] ??
-              tags['contact:phone'] ??
-              tags['emergency:phone'])
-          ?.toString()
-          .trim();
+      final phone =
+          (tags['phone'] ?? tags['contact:phone'] ?? tags['emergency:phone'])
+              ?.toString()
+              .trim();
 
-      final is24h = tags['opening_hours']?.toString().contains('24/7') == true ||
+      final is24h =
+          tags['opening_hours']?.toString().contains('24/7') == true ||
           tags['emergency']?.toString().toLowerCase() == 'yes';
 
       facilities.add(

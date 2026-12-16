@@ -8,7 +8,7 @@ abstract class AlertFeedbackService {
 
 class DeviceAlertFeedbackService implements AlertFeedbackService {
   DeviceAlertFeedbackService({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel(channelName);
+    : _channel = channel ?? const MethodChannel(channelName);
 
   static const String channelName = 'crash_sos/alert_feedback';
 

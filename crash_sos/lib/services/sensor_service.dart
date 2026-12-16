@@ -24,8 +24,9 @@ class DeviceSensorService implements SensorService {
   final Stream<GyroscopeEvent> Function()? gyroscopeStreamFactory;
   final VoidCallback? onGyroscopeFallback;
 
-  final ValueNotifier<bool> _gyroscopeAvailableNotifier =
-      ValueNotifier<bool>(true);
+  final ValueNotifier<bool> _gyroscopeAvailableNotifier = ValueNotifier<bool>(
+    true,
+  );
 
   @override
   bool get gyroscopeAvailable => _gyroscopeAvailableNotifier.value;

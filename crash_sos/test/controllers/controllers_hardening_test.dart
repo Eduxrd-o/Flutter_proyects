@@ -31,7 +31,8 @@ class _DelayedLocationService implements LocationService {
 
   @override
   Future<LocationSnapshot> getCurrentLocation() {
-    final h = _handlers[_idx < _handlers.length ? _idx++ : _handlers.length - 1];
+    final h =
+        _handlers[_idx < _handlers.length ? _idx++ : _handlers.length - 1];
     return h();
   }
 
@@ -56,7 +57,8 @@ class _DelayedHealthApi implements NearbyHealthApiService {
     required double longitude,
     int radiusMeters = 5000,
   }) {
-    final h = _handlers[_idx < _handlers.length ? _idx++ : _handlers.length - 1];
+    final h =
+        _handlers[_idx < _handlers.length ? _idx++ : _handlers.length - 1];
     return h();
   }
 }
@@ -229,67 +231,70 @@ IncidentRecord _makeIncident(String id, {String reason = 'test'}) {
 
 void main() {
   group('NearbyHealthController concurrency', () {
-    test('discards stale refresh response when a newer refresh completes first', () async {
-      final firstHealthCompleter = Completer<List<HealthFacility>>();
-      final secondHealthCompleter = Completer<List<HealthFacility>>();
+    test(
+      'discards stale refresh response when a newer refresh completes first',
+      () async {
+        final firstHealthCompleter = Completer<List<HealthFacility>>();
+        final secondHealthCompleter = Completer<List<HealthFacility>>();
 
-      final controller = NearbyHealthController(
-        locationService: _DelayedLocationService([
-          () async => LocationSnapshot(
-                latitude: 4.61,
-                longitude: -74.08,
-                timestamp: DateTime(2026, 12, 15, 12, 0),
-              ),
-          () async => LocationSnapshot(
-                latitude: 6.24,
-                longitude: -75.58,
-                timestamp: DateTime(2026, 12, 15, 12, 1),
-              ),
-        ]),
-        geocodingService: _FailingGeocoding(),
-        healthApiService: _DelayedHealthApi([
-          () => firstHealthCompleter.future,
-          () => secondHealthCompleter.future,
-        ]),
-        dispatchService: _NoOpDispatch(),
-      );
-      addTearDown(controller.dispose);
+        final controller = NearbyHealthController(
+          locationService: _DelayedLocationService([
+            () async => LocationSnapshot(
+              latitude: 4.61,
+              longitude: -74.08,
+              timestamp: DateTime(2026, 12, 15, 12, 0),
+            ),
+            () async => LocationSnapshot(
+              latitude: 6.24,
+              longitude: -75.58,
+              timestamp: DateTime(2026, 12, 15, 12, 1),
+            ),
+          ]),
+          geocodingService: _FailingGeocoding(),
+          healthApiService: _DelayedHealthApi([
+            () => firstHealthCompleter.future,
+            () => secondHealthCompleter.future,
+          ]),
+          dispatchService: _NoOpDispatch(),
+        );
+        addTearDown(controller.dispose);
 
-      final firstRefresh = controller.refresh();
-      await Future<void>.delayed(Duration.zero);
-      final secondRefresh = controller.refresh();
-      await Future<void>.delayed(Duration.zero);
+        final firstRefresh = controller.refresh();
+        await Future<void>.delayed(Duration.zero);
+        final secondRefresh = controller.refresh();
+        await Future<void>.delayed(Duration.zero);
 
-      secondHealthCompleter.complete(const [
-        HealthFacility(
-          id: 'new',
-          name: 'Hospital Nuevo',
-          type: HealthFacilityType.hospital,
-          latitude: 6.24,
-          longitude: -75.58,
-          distanceKm: 0.2,
-        ),
-      ]);
-      await secondRefresh;
+        secondHealthCompleter.complete(const [
+          HealthFacility(
+            id: 'new',
+            name: 'Hospital Nuevo',
+            type: HealthFacilityType.hospital,
+            latitude: 6.24,
+            longitude: -75.58,
+            distanceKm: 0.2,
+          ),
+        ]);
+        await secondRefresh;
 
-      expect(controller.allFacilities.single.name, 'Hospital Nuevo');
+        expect(controller.allFacilities.single.name, 'Hospital Nuevo');
 
-      // Respuesta tardía del primer refresh NO debe sobrescribir la segunda.
-      firstHealthCompleter.complete(const [
-        HealthFacility(
-          id: 'old',
-          name: 'Hospital Viejo',
-          type: HealthFacilityType.hospital,
-          latitude: 4.61,
-          longitude: -74.08,
-          distanceKm: 0.5,
-        ),
-      ]);
-      await firstRefresh;
+        // Respuesta tardía del primer refresh NO debe sobrescribir la segunda.
+        firstHealthCompleter.complete(const [
+          HealthFacility(
+            id: 'old',
+            name: 'Hospital Viejo',
+            type: HealthFacilityType.hospital,
+            latitude: 4.61,
+            longitude: -74.08,
+            distanceKm: 0.5,
+          ),
+        ]);
+        await firstRefresh;
 
-      expect(controller.allFacilities.single.name, 'Hospital Nuevo');
-      expect(controller.state, NearbyLoadState.loaded);
-    });
+        expect(controller.allFacilities.single.name, 'Hospital Nuevo');
+        expect(controller.state, NearbyLoadState.loaded);
+      },
+    );
   });
 
   group('HistoryController concurrency & error handling', () {
@@ -302,8 +307,12 @@ void main() {
       addTearDown(controller.dispose);
 
       final loadFuture = controller.load();
-      await controller.recordIncident(_makeIncident('inc-new', reason: 'nuevo'));
-      await controller.upsertIncident(_makeIncident('inc-old', reason: 'actualizado'));
+      await controller.recordIncident(
+        _makeIncident('inc-new', reason: 'nuevo'),
+      );
+      await controller.upsertIncident(
+        _makeIncident('inc-old', reason: 'actualizado'),
+      );
 
       loadCompleter.complete([
         _makeIncident('inc-old', reason: 'viejo'),
@@ -403,7 +412,9 @@ void main() {
       final sharedStorage = _ControlledProfileStorage();
       final profileCtrl1 = ProfileController(storage: sharedStorage);
       await profileCtrl1.load();
-      final historyCtrl = HistoryController(storage: _ControlledHistoryStorage());
+      final historyCtrl = HistoryController(
+        storage: _ControlledHistoryStorage(),
+      );
 
       final monitor1 = MonitorController(
         sensorService: _NoOpSensorService(),
@@ -464,20 +475,25 @@ void main() {
       );
     });
 
-    test('SecureHistoryStorage saves, loads and clears encrypted incidents', () async {
-      final fake = _FakeFlutterSecureStorage();
-      final storage = SecureHistoryStorage(storage: fake);
+    test(
+      'SecureHistoryStorage saves, loads and clears encrypted incidents',
+      () async {
+        final fake = _FakeFlutterSecureStorage();
+        final storage = SecureHistoryStorage(storage: fake);
 
-      expect(await storage.loadIncidents(), isEmpty);
+        expect(await storage.loadIncidents(), isEmpty);
 
-      await storage.saveIncidents([_makeIncident('sec-1', reason: 'Clínica España')]);
-      final loaded = await storage.loadIncidents();
-      expect(loaded, hasLength(1));
-      expect(loaded.first.id, 'sec-1');
-      expect(loaded.first.reason, 'Clínica España');
+        await storage.saveIncidents([
+          _makeIncident('sec-1', reason: 'Clínica España'),
+        ]);
+        final loaded = await storage.loadIncidents();
+        expect(loaded, hasLength(1));
+        expect(loaded.first.id, 'sec-1');
+        expect(loaded.first.reason, 'Clínica España');
 
-      await storage.clearIncidents();
-      expect(await storage.loadIncidents(), isEmpty);
-    });
+        await storage.clearIncidents();
+        expect(await storage.loadIncidents(), isEmpty);
+      },
+    );
   });
 }

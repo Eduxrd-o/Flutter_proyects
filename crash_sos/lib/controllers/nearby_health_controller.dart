@@ -7,13 +7,7 @@ import 'package:crash_sos/services/nearby_health_api_service.dart';
 import 'package:crash_sos/services/sos_dispatch_service.dart';
 import 'package:flutter/foundation.dart';
 
-enum NearbyLoadState {
-  idle,
-  loading,
-  loaded,
-  empty,
-  error,
-}
+enum NearbyLoadState { idle, loading, loaded, empty, error }
 
 class NearbyHealthController extends ChangeNotifier {
   NearbyHealthController({
@@ -92,8 +86,9 @@ class NearbyHealthController extends ChangeNotifier {
       }
 
       _facilities = facilities;
-      _state =
-          facilities.isEmpty ? NearbyLoadState.empty : NearbyLoadState.loaded;
+      _state = facilities.isEmpty
+          ? NearbyLoadState.empty
+          : NearbyLoadState.loaded;
     } on AppFailure catch (e) {
       if (_disposed || seq != _requestSeq) return;
       _failure = e;
@@ -108,7 +103,8 @@ class NearbyHealthController extends ChangeNotifier {
   }
 
   Future<void> openAppSettings() => _locationService.openAppSettings();
-  Future<void> openLocationSettings() => _locationService.openLocationSettings();
+  Future<void> openLocationSettings() =>
+      _locationService.openLocationSettings();
 
   Future<String?> openDirections(HealthFacility facility) async {
     try {

@@ -91,8 +91,7 @@ class NearbyHospitalsScreen extends StatelessWidget {
         return StateFeedbackView(
           icon: Icons.local_hospital_outlined,
           title: 'Centros de salud cercanos',
-          message:
-              'Pulsa buscar para consultar hospitales y clínicas en un radio de 5 km usando tu GPS y OpenStreetMap.',
+          message: 'Pulsa buscar para consultar hospitales y clínicas en un radio de 5 km usando tu GPS y OpenStreetMap.',
           primaryActionLabel: 'Buscar centros cercanos',
           primaryActionIcon: Icons.location_on,
           onPrimaryAction: ctrl.refresh,
@@ -185,8 +184,7 @@ class NearbyHospitalsScreen extends StatelessWidget {
         return StateFeedbackView(
           icon: Icons.local_hospital_outlined,
           title: 'Sin centros registrados en 5 km',
-          message:
-              'No se encontraron hospitales o clínicas en OpenStreetMap dentro de 5 km de tu posición actual.',
+          message: 'No se encontraron hospitales o clínicas en OpenStreetMap dentro de 5 km de tu posición actual.',
           primaryActionLabel: 'Buscar de nuevo',
           primaryActionIcon: Icons.refresh,
           onPrimaryAction: ctrl.refresh,
@@ -198,8 +196,7 @@ class NearbyHospitalsScreen extends StatelessWidget {
           return StateFeedbackView(
             icon: Icons.filter_alt_off_outlined,
             title: 'Sin resultados para este filtro',
-            message:
-                'Prueba seleccionando "Todos" para ver todos los centros médicos encontrados.',
+            message: 'Prueba seleccionando "Todos" para ver todos los centros médicos encontrados.',
             primaryActionLabel: 'Mostrar todos',
             primaryActionIcon: Icons.filter_alt_off,
             onPrimaryAction: () => ctrl.setFilter(null),
@@ -314,9 +311,8 @@ class _FacilityCard extends StatelessWidget {
                     onPressed: () async {
                       final error = await ctrl.openDirections(facility);
                       if (error != null && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(error)),
-                        );
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(error)));
                       }
                     },
                     icon: const Icon(Icons.directions, size: 18),
@@ -329,9 +325,8 @@ class _FacilityCard extends StatelessWidget {
                     onPressed: () async {
                       final error = await ctrl.callFacility(facility);
                       if (error != null && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(error)),
-                        );
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(error)));
                       }
                     },
                     icon: const Icon(Icons.call, size: 18),

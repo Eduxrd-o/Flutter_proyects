@@ -6,37 +6,46 @@ import 'package:url_launcher/url_launcher.dart';
 
 void main() {
   group('extractPrimaryPhone', () {
-    test('extracts and normalizes first phone from OSM multi-number formats',
-        () {
-      expect(
-        extractPrimaryPhone('+593 2 250-1234; +593 2 250-5678'),
-        '+59322501234',
-      );
-      expect(
-        extractPrimaryPhone('+593 2 250-1234, +593 2 250-5678'),
-        '+59322501234',
-      );
-      expect(
-        extractPrimaryPhone('+593 2 250-1234 / +593 2 250-5678'),
-        '+59322501234',
-      );
-      expect(
-        extractPrimaryPhone('+593 2 250-1234 | +593 2 250-5678'),
-        '+59322501234',
-      );
-    });
+    test(
+      'extracts and normalizes first phone from OSM multi-number formats',
+      () {
+        expect(
+          extractPrimaryPhone('+593 2 250-1234; +593 2 250-5678'),
+          '+59322501234',
+        );
+        expect(
+          extractPrimaryPhone('+593 2 250-1234, +593 2 250-5678'),
+          '+59322501234',
+        );
+        expect(
+          extractPrimaryPhone('+593 2 250-1234 / +593 2 250-5678'),
+          '+59322501234',
+        );
+        expect(
+          extractPrimaryPhone('+593 2 250-1234 | +593 2 250-5678'),
+          '+59322501234',
+        );
+      },
+    );
 
-    test('skips invalid leading segments and accepts short emergency numbers',
-        () {
-      expect(
-        extractPrimaryPhone('N/A; +593 99 123-4567'),
-        '+593991234567',
-      );
-      expect(extractPrimaryPhone('911'), '911');
-    });
+    test(
+      'skips invalid leading segments and accepts short emergency numbers',
+      () {
+        expect(extractPrimaryPhone('N/A; +593 99 123-4567'), '+593991234567');
+        expect(extractPrimaryPhone('911'), '911');
+      },
+    );
 
     test('throws DispatchFailure for empty or invalid phone strings', () {
-      for (final invalid in ['', '   ', '---', '+', '+12', 'sin telefono', '; / |']) {
+      for (final invalid in [
+        '',
+        '   ',
+        '---',
+        '+',
+        '+12',
+        'sin telefono',
+        '; / |',
+      ]) {
         expect(
           () => extractPrimaryPhone(invalid),
           throwsA(isA<DispatchFailure>()),
@@ -47,31 +56,36 @@ void main() {
   });
 
   group('UrlLauncherSosDispatchService', () {
-    test('sendSms encodes spaces with %20 instead of + and normalizes phone',
-        () async {
-      Uri? launchedUri;
-      LaunchMode? launchedMode;
+    test(
+      'sendSms encodes spaces with %20 instead of + and normalizes phone',
+      () async {
+        Uri? launchedUri;
+        LaunchMode? launchedMode;
 
-      final service = UrlLauncherSosDispatchService(
-        launcher: (url, {mode = LaunchMode.platformDefault}) async {
-          launchedUri = url;
-          launchedMode = mode;
-          return true;
-        },
-      );
+        final service = UrlLauncherSosDispatchService(
+          launcher: (url, {mode = LaunchMode.platformDefault}) async {
+            launchedUri = url;
+            launchedMode = mode;
+            return true;
+          },
+        );
 
-      await service.sendSms(
-        phoneNumber: '+593 2 250-1234; +593 2 250-5678',
-        message: 'ALERTA SOS necesito ayuda urgente',
-      );
+        await service.sendSms(
+          phoneNumber: '+593 2 250-1234; +593 2 250-5678',
+          message: 'ALERTA SOS necesito ayuda urgente',
+        );
 
-      expect(launchedUri, isNotNull);
-      expect(launchedUri!.scheme, 'sms');
-      expect(launchedUri!.path, '+59322501234');
-      expect(launchedUri!.query, contains('body=ALERTA%20SOS%20necesito%20ayuda%20urgente'));
-      expect(launchedUri!.query, isNot(contains('+')));
-      expect(launchedMode, LaunchMode.externalApplication);
-    });
+        expect(launchedUri, isNotNull);
+        expect(launchedUri!.scheme, 'sms');
+        expect(launchedUri!.path, '+59322501234');
+        expect(
+          launchedUri!.query,
+          contains('body=ALERTA%20SOS%20necesito%20ayuda%20urgente'),
+        );
+        expect(launchedUri!.query, isNot(contains('+')));
+        expect(launchedMode, LaunchMode.externalApplication);
+      },
+    );
 
     test('sendWhatsApp uses primary OSM phone without + prefix', () async {
       Uri? launchedUri;
@@ -95,62 +109,71 @@ void main() {
       expect(launchedUri!.query, 'text=Emergencia%20vial');
     });
 
-    test('placeCall uses primary OSM phone and rejects invalid phone', () async {
-      final launchedUris = <Uri>[];
+    test(
+      'placeCall uses primary OSM phone and rejects invalid phone',
+      () async {
+        final launchedUris = <Uri>[];
 
-      final service = UrlLauncherSosDispatchService(
-        launcher: (url, {mode = LaunchMode.platformDefault}) async {
-          launchedUris.add(url);
-          return true;
-        },
-      );
+        final service = UrlLauncherSosDispatchService(
+          launcher: (url, {mode = LaunchMode.platformDefault}) async {
+            launchedUris.add(url);
+            return true;
+          },
+        );
 
-      await service.placeCall('+593 2 250-1234; +593 2 250-5678');
-      expect(launchedUris, hasLength(1));
-      expect(launchedUris.first.toString(), 'tel:+59322501234');
+        await service.placeCall('+593 2 250-1234; +593 2 250-5678');
+        expect(launchedUris, hasLength(1));
+        expect(launchedUris.first.toString(), 'tel:+59322501234');
 
-      await expectLater(
-        service.placeCall('   '),
-        throwsA(isA<DispatchFailure>()),
-      );
-      expect(launchedUris, hasLength(1));
-    });
+        await expectLater(
+          service.placeCall('   '),
+          throwsA(isA<DispatchFailure>()),
+        );
+        expect(launchedUris, hasLength(1));
+      },
+    );
 
-    test('openDirections validates coordinates before launching maps', () async {
-      final launchedUris = <Uri>[];
+    test(
+      'openDirections validates coordinates before launching maps',
+      () async {
+        final launchedUris = <Uri>[];
 
-      final service = UrlLauncherSosDispatchService(
-        launcher: (url, {mode = LaunchMode.platformDefault}) async {
-          launchedUris.add(url);
-          return true;
-        },
-      );
+        final service = UrlLauncherSosDispatchService(
+          launcher: (url, {mode = LaunchMode.platformDefault}) async {
+            launchedUris.add(url);
+            return true;
+          },
+        );
 
-      await expectLater(
-        service.openDirections(latitude: double.nan, longitude: -78.5),
-        throwsA(isA<DispatchFailure>()),
-      );
-      await expectLater(
-        service.openDirections(latitude: 95.0, longitude: -78.5),
-        throwsA(isA<DispatchFailure>()),
-      );
-      await expectLater(
-        service.openDirections(latitude: -0.18, longitude: 185.0),
-        throwsA(isA<DispatchFailure>()),
-      );
-      await expectLater(
-        service.openDirections(latitude: double.infinity, longitude: -78.5),
-        throwsA(isA<DispatchFailure>()),
-      );
-      expect(launchedUris, isEmpty);
+        await expectLater(
+          service.openDirections(latitude: double.nan, longitude: -78.5),
+          throwsA(isA<DispatchFailure>()),
+        );
+        await expectLater(
+          service.openDirections(latitude: 95.0, longitude: -78.5),
+          throwsA(isA<DispatchFailure>()),
+        );
+        await expectLater(
+          service.openDirections(latitude: -0.18, longitude: 185.0),
+          throwsA(isA<DispatchFailure>()),
+        );
+        await expectLater(
+          service.openDirections(latitude: double.infinity, longitude: -78.5),
+          throwsA(isA<DispatchFailure>()),
+        );
+        expect(launchedUris, isEmpty);
 
-      await service.openDirections(latitude: -0.180653, longitude: -78.467834);
-      expect(launchedUris, hasLength(1));
-      expect(
-        launchedUris.first.toString(),
-        'https://www.google.com/maps/dir/?api=1&destination=-0.180653,-78.467834',
-      );
-    });
+        await service.openDirections(
+          latitude: -0.180653,
+          longitude: -78.467834,
+        );
+        expect(launchedUris, hasLength(1));
+        expect(
+          launchedUris.first.toString(),
+          'https://www.google.com/maps/dir/?api=1&destination=-0.180653,-78.467834',
+        );
+      },
+    );
 
     test('converts launchUrl returning false into DispatchFailure', () async {
       final service = UrlLauncherSosDispatchService(
@@ -175,8 +198,7 @@ void main() {
       );
     });
 
-    test('converts PlatformException, ArgumentError and other errors into DispatchFailure',
-        () async {
+    test('converts PlatformException, ArgumentError and other errors into DispatchFailure', () async {
       final platformErrorService = UrlLauncherSosDispatchService(
         launcher: (url, {mode = LaunchMode.platformDefault}) async {
           throw PlatformException(

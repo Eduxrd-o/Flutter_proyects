@@ -73,7 +73,8 @@ class GeolocatorLocationService implements LocationService {
       if (!serviceEnabled) return;
 
       final permission = await Geolocator.checkPermission();
-      final hasPermission = permission == LocationPermission.whileInUse ||
+      final hasPermission =
+          permission == LocationPermission.whileInUse ||
           permission == LocationPermission.always;
       if (!hasPermission) return;
 
@@ -114,10 +115,9 @@ class GeolocatorLocationService implements LocationService {
       latitude: position.latitude,
       longitude: position.longitude,
       accuracyMeters: position.accuracy,
-      speedMetersPerSecond:
-          position.speed.isFinite && position.speed >= 0
-              ? position.speed
-              : null,
+      speedMetersPerSecond: position.speed.isFinite && position.speed >= 0
+          ? position.speed
+          : null,
       timestamp: position.timestamp,
       isCached: isCached,
     );

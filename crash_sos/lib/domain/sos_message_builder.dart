@@ -43,13 +43,15 @@ class SosMessageBuilder {
       if (location.address != null && location.address!.trim().isNotEmpty) {
         buffer.writeln('Dirección aprox.: ${location.address!.trim()}');
       }
-      final accuracySuffix = location.accuracyMeters != null &&
+      final accuracySuffix =
+          location.accuracyMeters != null &&
               location.accuracyMeters!.isFinite &&
               location.accuracyMeters! >= 0
           ? ' (±${location.accuracyMeters!.round()} m)'
           : '';
-      final cachedSuffix =
-          location.isCached ? ' (última ubicación en caché)' : '';
+      final cachedSuffix = location.isCached
+          ? ' (última ubicación en caché)'
+          : '';
       buffer.writeln(
         'Coordenadas: ${location.coordinatesText}$accuracySuffix$cachedSuffix',
       );

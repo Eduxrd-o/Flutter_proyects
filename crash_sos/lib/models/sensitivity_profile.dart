@@ -3,14 +3,16 @@ enum SensitivityProfile {
   personalFall(
     id: 'personal_fall',
     label: 'Caída personal',
-    description: 'Alta sensibilidad para caminatas, adultos mayores o trabajo solo.',
+    description:
+        'Alta sensibilidad para caminatas, adultos mayores o trabajo solo.',
     gThreshold: 2.2,
     gyroThresholdRadPerSec: 3.2,
   ),
   bikeMoto(
     id: 'bike_moto',
     label: 'Bici / Moto',
-    description: 'Equilibrado para filtrar vibración del asfalto y detectar caídas.',
+    description:
+        'Equilibrado para filtrar vibración del asfalto y detectar caídas.',
     gThreshold: 2.8,
     gyroThresholdRadPerSec: 4.0,
   ),

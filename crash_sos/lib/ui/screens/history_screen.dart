@@ -24,8 +24,7 @@ class HistoryScreen extends StatelessWidget {
         return const StateFeedbackView(
           icon: Icons.history_toggle_off,
           title: 'Sin incidentes registrados',
-          message:
-              'Aquí aparecerán los impactos evaluados, alertas enviadas, cancelaciones y falsos positivos filtrados por el motor de detección.',
+          message: 'Aquí aparecerán los impactos evaluados, alertas enviadas, cancelaciones y falsos positivos filtrados por el motor de detección.',
         );
       }
       return Column(
@@ -35,8 +34,7 @@ class HistoryScreen extends StatelessWidget {
             child: StateFeedbackView(
               icon: Icons.history_toggle_off,
               title: 'Sin incidentes registrados',
-              message:
-                  'Aquí aparecerán los impactos evaluados, alertas enviadas, cancelaciones y falsos positivos filtrados por el motor de detección.',
+              message: 'Aquí aparecerán los impactos evaluados, alertas enviadas, cancelaciones y falsos positivos filtrados por el motor de detección.',
             ),
           ),
         ],
@@ -147,9 +145,8 @@ class _HistoryErrorBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -160,10 +157,7 @@ class _HistoryErrorBanner extends StatelessWidget {
 }
 
 class _IncidentCard extends StatelessWidget {
-  const _IncidentCard({
-    required this.record,
-    required this.formattedDate,
-  });
+  const _IncidentCard({required this.record, required this.formattedDate});
 
   final IncidentRecord record;
   final String formattedDate;
@@ -298,9 +292,8 @@ class _IncidentCard extends StatelessWidget {
                   children: [
                     Text(
                       'Detalle del Incidente',
-                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style: Theme.of(ctx).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     SeverityBadge(
                       severity: record.severity,
@@ -332,9 +325,8 @@ class _IncidentCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'Evaluación del motor:',
-                style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(ctx).textTheme.labelMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
               Text(record.reason),
@@ -366,9 +358,7 @@ class _DetailRow extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
             ),
           ),
-          Expanded(
-            child: Text(value, style: const TextStyle(fontSize: 13)),
-          ),
+          Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
         ],
       ),
     );

@@ -79,11 +79,7 @@ void main() {
       final client = MockClient((_) async {
         calls++;
         return http.Response.bytes(
-          utf8.encode(
-            jsonEncode({
-              'display_name': 'Clínica España #$calls',
-            }),
-          ),
+          utf8.encode(jsonEncode({'display_name': 'Clínica España #$calls'})),
           200,
         );
       });
@@ -119,7 +115,9 @@ void main() {
     });
 
     test('dispose does not close externally injected http.Client', () {
-      final spy = _SpyHttpClient(MockClient((_) async => http.Response('{}', 200)));
+      final spy = _SpyHttpClient(
+        MockClient((_) async => http.Response('{}', 200)),
+      );
       final service = NominatimGeocodingService(client: spy);
       service.dispose();
       expect(spy.closed, isFalse);
@@ -226,75 +224,80 @@ void main() {
       );
     });
 
-    test('uses short in-memory cache keyed by 3-decimal coordinates and radius', () async {
-      int calls = 0;
-      DateTime now = DateTime(2026, 12, 15, 12, 0, 0);
-      final client = MockClient((_) async {
-        calls++;
-        return http.Response.bytes(
-          utf8.encode(
-            jsonEncode({
-              'elements': [
-                {
-                  'type': 'node',
-                  'id': calls,
-                  'lat': 4.611,
-                  'lon': -74.081,
-                  'tags': {
-                    'amenity': 'clinic',
-                    'name': 'Clínica España #$calls',
+    test(
+      'uses short in-memory cache keyed by 3-decimal coordinates and radius',
+      () async {
+        int calls = 0;
+        DateTime now = DateTime(2026, 12, 15, 12, 0, 0);
+        final client = MockClient((_) async {
+          calls++;
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'elements': [
+                  {
+                    'type': 'node',
+                    'id': calls,
+                    'lat': 4.611,
+                    'lon': -74.081,
+                    'tags': {
+                      'amenity': 'clinic',
+                      'name': 'Clínica España #$calls',
+                    },
                   },
-                },
-              ],
-            }),
-          ),
-          200,
+                ],
+              }),
+            ),
+            200,
+          );
+        });
+
+        final service = OverpassNearbyHealthService(
+          client: client,
+          cacheTtl: const Duration(seconds: 60),
+          clock: () => now,
         );
-      });
 
-      final service = OverpassNearbyHealthService(
-        client: client,
-        cacheTtl: const Duration(seconds: 60),
-        clock: () => now,
-      );
+        final first = await service.findNearbyFacilities(
+          latitude: 4.6101,
+          longitude: -74.0811,
+          radiusMeters: 5000,
+        );
+        // Mismo redondeo a 3 decimales y mismo radio -> no dispara HTTP.
+        final second = await service.findNearbyFacilities(
+          latitude: 4.6104,
+          longitude: -74.0814,
+          radiusMeters: 5000,
+        );
+        expect(calls, 1);
+        expect(first.first.name, 'Clínica España #1');
+        expect(second.first.name, 'Clínica España #1');
 
-      final first = await service.findNearbyFacilities(
-        latitude: 4.6101,
-        longitude: -74.0811,
-        radiusMeters: 5000,
-      );
-      // Mismo redondeo a 3 decimales y mismo radio -> no dispara HTTP.
-      final second = await service.findNearbyFacilities(
-        latitude: 4.6104,
-        longitude: -74.0814,
-        radiusMeters: 5000,
-      );
-      expect(calls, 1);
-      expect(first.first.name, 'Clínica España #1');
-      expect(second.first.name, 'Clínica España #1');
+        // Distinto radio -> nueva consulta HTTP.
+        final differentRadius = await service.findNearbyFacilities(
+          latitude: 4.6101,
+          longitude: -74.0811,
+          radiusMeters: 3000,
+        );
+        expect(calls, 2);
+        expect(differentRadius.first.name, 'Clínica España #2');
 
-      // Distinto radio -> nueva consulta HTTP.
-      final differentRadius = await service.findNearbyFacilities(
-        latitude: 4.6101,
-        longitude: -74.0811,
-        radiusMeters: 3000,
-      );
-      expect(calls, 2);
-      expect(differentRadius.first.name, 'Clínica España #2');
-
-      // Al expirar TTL para el primer radio -> nueva consulta HTTP.
-      now = now.add(const Duration(seconds: 61));
-      final afterExpiry = await service.findNearbyFacilities(
-        latitude: 4.6101,
-        longitude: -74.0811,
-        radiusMeters: 5000,
-      );
-      expect(calls, 3);
-      expect(afterExpiry.first.name, 'Clínica España #3');
-    });
+        // Al expirar TTL para el primer radio -> nueva consulta HTTP.
+        now = now.add(const Duration(seconds: 61));
+        final afterExpiry = await service.findNearbyFacilities(
+          latitude: 4.6101,
+          longitude: -74.0811,
+          radiusMeters: 5000,
+        );
+        expect(calls, 3);
+        expect(afterExpiry.first.name, 'Clínica España #3');
+      },
+    );
 
     test('dispose does not close externally injected http.Client', () {
-      final spy = _SpyHttpClient(MockClient((_) async => http.Response('{}', 200)));
+      final spy = _SpyHttpClient(
+        MockClient((_) async => http.Response('{}', 200)),
+      );
       final service = OverpassNearbyHealthService(client: spy);
       service.dispose();
       expect(spy.closed, isFalse);

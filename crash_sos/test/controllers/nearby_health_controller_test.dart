@@ -44,8 +44,7 @@ class _StubGeocodingService implements GeocodingApiService {
   Future<String?> reverseGeocode({
     required double latitude,
     required double longitude,
-  }) async =>
-      'Av. Amazonas, Quito';
+  }) async => 'Av. Amazonas, Quito';
 }
 
 class _SpyHealthApiService implements NearbyHealthApiService {
@@ -153,22 +152,19 @@ void main() {
         expect(controller.filteredFacilities, hasLength(3));
 
         controller.setFilter(HealthFacilityType.hospital);
-        expect(
-          controller.filteredFacilities.map((f) => f.id).toList(),
-          ['h-1'],
-        );
+        expect(controller.filteredFacilities.map((f) => f.id).toList(), [
+          'h-1',
+        ]);
 
         controller.setFilter(HealthFacilityType.clinic);
-        expect(
-          controller.filteredFacilities.map((f) => f.id).toList(),
-          ['c-1'],
-        );
+        expect(controller.filteredFacilities.map((f) => f.id).toList(), [
+          'c-1',
+        ]);
 
         controller.setFilter(HealthFacilityType.doctors);
-        expect(
-          controller.filteredFacilities.map((f) => f.id).toList(),
-          ['d-1'],
-        );
+        expect(controller.filteredFacilities.map((f) => f.id).toList(), [
+          'd-1',
+        ]);
 
         controller.setFilter(null);
         expect(controller.filteredFacilities, hasLength(3));
@@ -195,93 +191,87 @@ void main() {
   });
 
   group('NearbyHealthController dispatch delegation & error handling', () {
-    test(
-      'callFacility and openDirections delegate cleanly and return friendly error on DispatchFailure',
-      () async {
-        final dispatch = _SpyDispatchService();
-        final controller = NearbyHealthController(
-          locationService: _SpyLocationService(),
-          geocodingService: _StubGeocodingService(),
-          healthApiService: _SpyHealthApiService(facilities: _sampleFacilities),
-          dispatchService: dispatch,
-        );
-        addTearDown(controller.dispose);
+    test('callFacility and openDirections delegate cleanly and return friendly error on DispatchFailure', () async {
+      final dispatch = _SpyDispatchService();
+      final controller = NearbyHealthController(
+        locationService: _SpyLocationService(),
+        geocodingService: _StubGeocodingService(),
+        healthApiService: _SpyHealthApiService(facilities: _sampleFacilities),
+        dispatchService: dispatch,
+      );
+      addTearDown(controller.dispose);
 
-        final hospital = _sampleFacilities[0];
-        final clinicNoPhone = _sampleFacilities[1];
-        final doctorNullPhone = _sampleFacilities[2];
+      final hospital = _sampleFacilities[0];
+      final clinicNoPhone = _sampleFacilities[1];
+      final doctorNullPhone = _sampleFacilities[2];
 
-        // Sin teléfono (vacío o null) devuelve mensaje amigable sin invocar dispatch.
-        expect(
-          await controller.callFacility(clinicNoPhone),
-          'Este centro no tiene teléfono registrado en OpenStreetMap.',
-        );
-        expect(
-          await controller.callFacility(doctorNullPhone),
-          'Este centro no tiene teléfono registrado en OpenStreetMap.',
-        );
-        expect(dispatch.calledPhones, isEmpty);
+      // Sin teléfono (vacío o null) devuelve mensaje amigable sin invocar dispatch.
+      expect(
+        await controller.callFacility(clinicNoPhone),
+        'Este centro no tiene teléfono registrado en OpenStreetMap.',
+      );
+      expect(
+        await controller.callFacility(doctorNullPhone),
+        'Este centro no tiene teléfono registrado en OpenStreetMap.',
+      );
+      expect(dispatch.calledPhones, isEmpty);
 
-        // Llamada y navegación exitosas devuelven null.
-        expect(await controller.callFacility(hospital), isNull);
-        expect(dispatch.calledPhones, ['+593 2 399 8000']);
+      // Llamada y navegación exitosas devuelven null.
+      expect(await controller.callFacility(hospital), isNull);
+      expect(dispatch.calledPhones, ['+593 2 399 8000']);
 
-        expect(await controller.openDirections(hospital), isNull);
-        expect(dispatch.directionTargets, [(-0.181, -78.468)]);
+      expect(await controller.openDirections(hospital), isNull);
+      expect(dispatch.directionTargets, [(-0.181, -78.468)]);
 
-        // DispatchFailure se transforma en String amigable para la UI.
-        dispatch.failureToThrow = const DispatchFailure(
-          'No se pudo abrir la app externa.',
-        );
-        expect(
-          await controller.callFacility(hospital),
-          'No se pudo abrir la app externa.',
-        );
-        expect(
-          await controller.openDirections(hospital),
-          'No se pudo abrir la app externa.',
-        );
-      },
-    );
+      // DispatchFailure se transforma en String amigable para la UI.
+      dispatch.failureToThrow = const DispatchFailure(
+        'No se pudo abrir la app externa.',
+      );
+      expect(
+        await controller.callFacility(hospital),
+        'No se pudo abrir la app externa.',
+      );
+      expect(
+        await controller.openDirections(hospital),
+        'No se pudo abrir la app externa.',
+      );
+    });
 
-    test(
-      'preserves exact AppFailure subtypes (permissions, GPS disabled, timeout) and delegates settings',
-      () async {
-        final location = _SpyLocationService();
-        final healthApi = _SpyHealthApiService();
-        final controller = NearbyHealthController(
-          locationService: location,
-          geocodingService: _StubGeocodingService(),
-          healthApiService: healthApi,
-          dispatchService: _SpyDispatchService(),
-        );
-        addTearDown(controller.dispose);
+    test('preserves exact AppFailure subtypes (permissions, GPS disabled, timeout) and delegates settings', () async {
+      final location = _SpyLocationService();
+      final healthApi = _SpyHealthApiService();
+      final controller = NearbyHealthController(
+        locationService: location,
+        geocodingService: _StubGeocodingService(),
+        healthApiService: healthApi,
+        dispatchService: _SpyDispatchService(),
+      );
+      addTearDown(controller.dispose);
 
-        final locationFailures = <AppFailure>[
-          const PermissionDeniedFailure(),
-          const PermissionPermanentlyDeniedFailure(),
-          const LocationDisabledFailure(),
-        ];
+      final locationFailures = <AppFailure>[
+        const PermissionDeniedFailure(),
+        const PermissionPermanentlyDeniedFailure(),
+        const LocationDisabledFailure(),
+      ];
 
-        for (final expected in locationFailures) {
-          location.failureToThrow = expected;
-          await controller.refresh();
-          expect(controller.state, NearbyLoadState.error);
-          expect(controller.failure, same(expected));
-        }
-
-        // TimeoutFailure proveniente de la API de centros de salud.
-        location.failureToThrow = null;
-        healthApi.failureToThrow = const TimeoutFailure();
+      for (final expected in locationFailures) {
+        location.failureToThrow = expected;
         await controller.refresh();
         expect(controller.state, NearbyLoadState.error);
-        expect(controller.failure, isA<TimeoutFailure>());
+        expect(controller.failure, same(expected));
+      }
 
-        await controller.openAppSettings();
-        await controller.openLocationSettings();
-        expect(location.appSettingsCalls, 1);
-        expect(location.locationSettingsCalls, 1);
-      },
-    );
+      // TimeoutFailure proveniente de la API de centros de salud.
+      location.failureToThrow = null;
+      healthApi.failureToThrow = const TimeoutFailure();
+      await controller.refresh();
+      expect(controller.state, NearbyLoadState.error);
+      expect(controller.failure, isA<TimeoutFailure>());
+
+      await controller.openAppSettings();
+      await controller.openLocationSettings();
+      expect(location.appSettingsCalls, 1);
+      expect(location.locationSettingsCalls, 1);
+    });
   });
 }

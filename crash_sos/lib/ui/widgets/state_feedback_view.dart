@@ -33,11 +33,7 @@ class StateFeedbackView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 56,
-              color: iconColor ?? theme.colorScheme.primary,
-            ),
+            Icon(icon, size: 56, color: iconColor ?? theme.colorScheme.primary),
             const SizedBox(height: 16),
             Text(
               title,

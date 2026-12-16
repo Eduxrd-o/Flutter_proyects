@@ -12,43 +12,37 @@ sealed class AppFailure implements Exception {
 
 class NetworkFailure extends AppFailure {
   const NetworkFailure([
-    super.message =
-        'No se pudo conectar con el servicio externo. Verifica tu conexión a internet e intenta nuevamente.',
+    super.message = 'No se pudo conectar con el servicio externo. Verifica tu conexión a internet e intenta nuevamente.',
   ]);
 }
 
 class TimeoutFailure extends NetworkFailure {
   const TimeoutFailure([
-    super.message =
-        'El servicio tardó demasiado en responder. Intenta nuevamente en unos segundos.',
+    super.message = 'El servicio tardó demasiado en responder. Intenta nuevamente en unos segundos.',
   ]);
 }
 
 class PermissionDeniedFailure extends AppFailure {
   const PermissionDeniedFailure([
-    super.message =
-        'Se requiere permiso de ubicación para obtener tus coordenadas y buscar hospitales cercanos.',
+    super.message = 'Se requiere permiso de ubicación para obtener tus coordenadas y buscar hospitales cercanos.',
   ]);
 }
 
 class PermissionPermanentlyDeniedFailure extends AppFailure {
   const PermissionPermanentlyDeniedFailure([
-    super.message =
-        'El permiso de ubicación fue denegado permanentemente. Habilítalo desde los ajustes del sistema.',
+    super.message = 'El permiso de ubicación fue denegado permanentemente. Habilítalo desde los ajustes del sistema.',
   ]) : super(canRetry: false);
 }
 
 class LocationDisabledFailure extends AppFailure {
   const LocationDisabledFailure([
-    super.message =
-        'El servicio GPS del dispositivo está desactivado. Actívalo para continuar.',
+    super.message = 'El servicio GPS del dispositivo está desactivado. Actívalo para continuar.',
   ]);
 }
 
 class SensorUnavailableFailure extends AppFailure {
   const SensorUnavailableFailure([
-    super.message =
-        'Uno o más sensores de movimiento no están disponibles en este dispositivo. Puedes usar el botón SOS manual o el simulador.',
+    super.message = 'Uno o más sensores de movimiento no están disponibles en este dispositivo. Puedes usar el botón SOS manual o el simulador.',
   ]) : super(canRetry: false);
 }
 
@@ -65,7 +59,6 @@ class StorageFailure extends AppFailure {
 
 class DispatchFailure extends AppFailure {
   const DispatchFailure([
-    super.message =
-        'No se encontró una aplicación compatible en el dispositivo para completar esta acción.',
+    super.message = 'No se encontró una aplicación compatible en el dispositivo para completar esta acción.',
   ]) : super(canRetry: false);
 }

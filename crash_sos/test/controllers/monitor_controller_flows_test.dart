@@ -37,10 +37,10 @@ class _SpyLocationService implements LocationService {
 
   @override
   Future<LocationSnapshot> getCurrentLocation() async => LocationSnapshot(
-        latitude: 4.61,
-        longitude: -74.08,
-        timestamp: DateTime(2026, 12, 16, 10, 0),
-      );
+    latitude: 4.61,
+    longitude: -74.08,
+    timestamp: DateTime(2026, 12, 16, 10, 0),
+  );
 
   @override
   Stream<LocationSnapshot> watchLocationStream() => const Stream.empty();
@@ -63,8 +63,7 @@ class _StubGeocodingService implements GeocodingApiService {
   Future<String?> reverseGeocode({
     required double latitude,
     required double longitude,
-  }) async =>
-      'Calle 26 # 10-15';
+  }) async => 'Calle 26 # 10-15';
 }
 
 class _StubHealthApiService implements NearbyHealthApiService {
@@ -73,8 +72,7 @@ class _StubHealthApiService implements NearbyHealthApiService {
     required double latitude,
     required double longitude,
     int radiusMeters = 5000,
-  }) async =>
-      const [];
+  }) async => const [];
 }
 
 class _MemoryProfileStorage implements SecureStorageService {
@@ -154,14 +152,15 @@ const _configuredProfile = EmergencyProfile(
 Future<void> _flush() => Future<void>.delayed(const Duration(milliseconds: 20));
 
 void main() {
-  Future<({
-    MonitorController monitor,
-    HistoryController history,
-    _SpyDispatchService dispatch,
-    _SpyLocationService location,
-  })> buildMonitor({
-    EmergencyProfile profile = _configuredProfile,
-  }) async {
+  Future<
+    ({
+      MonitorController monitor,
+      HistoryController history,
+      _SpyDispatchService dispatch,
+      _SpyLocationService location,
+    })
+  >
+  buildMonitor({EmergencyProfile profile = _configuredProfile}) async {
     final profileController = ProfileController(
       storage: _MemoryProfileStorage(profile),
     );
@@ -196,114 +195,114 @@ void main() {
   }
 
   group('MonitorController moderate warning flow', () {
-    test('dismissModerateWarning clears warning and records warningLogged', () async {
-      final setup = await buildMonitor();
-
-      setup.monitor.simulateModerateFall();
-      await _flush();
-
-      expect(setup.monitor.hasActiveAlert, isFalse);
-      expect(setup.monitor.pendingModerateWarning, isNotNull);
-      expect(
-        setup.monitor.pendingModerateWarning!.severity,
-        CrashSeverity.moderate,
-      );
-      expect(setup.history.incidents, hasLength(1));
-      expect(
-        setup.history.incidents.single.outcome,
-        IncidentOutcome.warningLogged,
-      );
-
-      setup.monitor.dismissModerateWarning();
-
-      expect(setup.monitor.pendingModerateWarning, isNull);
-      expect(setup.monitor.hasActiveAlert, isFalse);
-      expect(
-        setup.monitor.lastStatusFeedback,
-        'Confirmaste que te encuentras bien.',
-      );
-    });
-
-    test('escalateModerateWarningToSos clears warning and starts SOS alert flow', () async {
-      final setup = await buildMonitor();
-
-      setup.monitor.simulateModerateFall();
-      await _flush();
-
-      final warning = setup.monitor.pendingModerateWarning;
-      expect(warning, isNotNull);
-
-      setup.monitor.escalateModerateWarningToSos();
-
-      expect(setup.monitor.pendingModerateWarning, isNull);
-      expect(setup.monitor.hasActiveAlert, isTrue);
-      expect(setup.monitor.activeAssessment, same(warning));
-      expect(setup.monitor.remainingSeconds, 15);
-    });
-  });
-
-  group('MonitorController multi-channel dispatch & settings delegation', () {
     test(
-      'successful WhatsApp and phone call dispatches log IncidentOutcome.dispatched only once per alert session',
+      'dismissModerateWarning clears warning and records warningLogged',
       () async {
         final setup = await buildMonitor();
 
-        setup.monitor.triggerManualSos();
+        setup.monitor.simulateModerateFall();
         await _flush();
 
-        final waErr = await setup.monitor.dispatchWhatsAppNow();
-        expect(waErr, isNull);
-        expect(setup.monitor.hasDispatchError, isFalse);
+        expect(setup.monitor.hasActiveAlert, isFalse);
+        expect(setup.monitor.pendingModerateWarning, isNotNull);
         expect(
-          setup.monitor.dispatchStatusMessage,
-          'Mensaje de WhatsApp preparado para Diego.',
+          setup.monitor.pendingModerateWarning!.severity,
+          CrashSeverity.moderate,
         );
-        expect(setup.dispatch.whatsAppTargets, ['+573001112233']);
         expect(setup.history.incidents, hasLength(1));
         expect(
           setup.history.incidents.single.outcome,
-          IncidentOutcome.dispatched,
+          IncidentOutcome.warningLogged,
         );
 
-        // Segundo canal (llamada) y tercer canal (SMS) en la misma sesión SOS:
-        // ejecutan el canal pero NO duplican el registro en el historial.
-        final callErr = await setup.monitor.dispatchCallNow();
-        expect(callErr, isNull);
-        expect(setup.monitor.hasDispatchError, isFalse);
-        expect(
-          setup.monitor.dispatchStatusMessage,
-          'Marcador abierto para llamar a Diego.',
-        );
-        expect(setup.dispatch.callTargets, ['+573001112233']);
+        setup.monitor.dismissModerateWarning();
 
-        final smsErr = await setup.monitor.dispatchSmsNow();
-        expect(smsErr, isNull);
-        expect(setup.dispatch.smsTargets, ['+573001112233']);
-
-        expect(setup.history.incidents, hasLength(1));
+        expect(setup.monitor.pendingModerateWarning, isNull);
+        expect(setup.monitor.hasActiveAlert, isFalse);
         expect(
-          setup.history.incidents.single.outcome,
-          IncidentOutcome.dispatched,
+          setup.monitor.lastStatusFeedback,
+          'Confirmaste que te encuentras bien.',
         );
       },
     );
 
     test(
-      'dispatchWhatsAppNow without contacts on manual SOS returns guidance and skips dispatch',
+      'escalateModerateWarningToSos clears warning and starts SOS alert flow',
       () async {
-        final setup = await buildMonitor(
-          profile: const EmergencyProfile(fullName: 'Sin Contactos'),
-        );
+        final setup = await buildMonitor();
 
-        setup.monitor.triggerManualSos();
-        final err = await setup.monitor.dispatchWhatsAppNow();
+        setup.monitor.simulateModerateFall();
+        await _flush();
 
-        expect(err, contains('Configura al menos un contacto'));
-        expect(setup.monitor.hasDispatchError, isTrue);
-        expect(setup.dispatch.whatsAppTargets, isEmpty);
-        expect(setup.history.incidents, isEmpty);
+        final warning = setup.monitor.pendingModerateWarning;
+        expect(warning, isNotNull);
+
+        setup.monitor.escalateModerateWarningToSos();
+
+        expect(setup.monitor.pendingModerateWarning, isNull);
+        expect(setup.monitor.hasActiveAlert, isTrue);
+        expect(setup.monitor.activeAssessment, same(warning));
+        expect(setup.monitor.remainingSeconds, 15);
       },
     );
+  });
+
+  group('MonitorController multi-channel dispatch & settings delegation', () {
+    test('successful WhatsApp and phone call dispatches log IncidentOutcome.dispatched only once per alert session', () async {
+      final setup = await buildMonitor();
+
+      setup.monitor.triggerManualSos();
+      await _flush();
+
+      final waErr = await setup.monitor.dispatchWhatsAppNow();
+      expect(waErr, isNull);
+      expect(setup.monitor.hasDispatchError, isFalse);
+      expect(
+        setup.monitor.dispatchStatusMessage,
+        'Mensaje de WhatsApp preparado para Diego.',
+      );
+      expect(setup.dispatch.whatsAppTargets, ['+573001112233']);
+      expect(setup.history.incidents, hasLength(1));
+      expect(
+        setup.history.incidents.single.outcome,
+        IncidentOutcome.dispatched,
+      );
+
+      // Segundo canal (llamada) y tercer canal (SMS) en la misma sesión SOS:
+      // ejecutan el canal pero NO duplican el registro en el historial.
+      final callErr = await setup.monitor.dispatchCallNow();
+      expect(callErr, isNull);
+      expect(setup.monitor.hasDispatchError, isFalse);
+      expect(
+        setup.monitor.dispatchStatusMessage,
+        'Marcador abierto para llamar a Diego.',
+      );
+      expect(setup.dispatch.callTargets, ['+573001112233']);
+
+      final smsErr = await setup.monitor.dispatchSmsNow();
+      expect(smsErr, isNull);
+      expect(setup.dispatch.smsTargets, ['+573001112233']);
+
+      expect(setup.history.incidents, hasLength(1));
+      expect(
+        setup.history.incidents.single.outcome,
+        IncidentOutcome.dispatched,
+      );
+    });
+
+    test('dispatchWhatsAppNow without contacts on manual SOS returns guidance and skips dispatch', () async {
+      final setup = await buildMonitor(
+        profile: const EmergencyProfile(fullName: 'Sin Contactos'),
+      );
+
+      setup.monitor.triggerManualSos();
+      final err = await setup.monitor.dispatchWhatsAppNow();
+
+      expect(err, contains('Configura al menos un contacto'));
+      expect(setup.monitor.hasDispatchError, isTrue);
+      expect(setup.dispatch.whatsAppTargets, isEmpty);
+      expect(setup.history.incidents, isEmpty);
+    });
 
     test(
       'openAppSettings and openLocationSettings delegate to LocationService',

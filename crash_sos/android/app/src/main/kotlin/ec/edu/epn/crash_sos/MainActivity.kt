@@ -41,9 +41,11 @@ class MainActivity : FlutterActivity() {
                 }
 
                 "setKeepScreenOn" -> {
-                    val enabled = call.argument<Boolean>("enabled")
-                        ?: (call.arguments as? Boolean)
-                        ?: false
+                    val enabled = when (val args = call.arguments) {
+                        is Boolean -> args
+                        is Map<*, *> -> args["enabled"] as? Boolean ?: false
+                        else -> false
+                    }
                     setKeepScreenOn(enabled)
                     result.success(null)
                 }

@@ -28,46 +28,43 @@ class _ConfigurableProfileStorage implements SecureStorageService {
 
 void main() {
   group('ProfileController contacts & validation rules', () {
-    test(
-      'rejects duplicate contact across different phone formats',
-      () async {
-        final storage = _ConfigurableProfileStorage();
-        final controller = ProfileController(storage: storage);
-        addTearDown(controller.dispose);
+    test('rejects duplicate contact across different phone formats', () async {
+      final storage = _ConfigurableProfileStorage();
+      final controller = ProfileController(storage: storage);
+      addTearDown(controller.dispose);
 
-        final firstErr = await controller.addContact(
-          name: 'Ana Pérez',
-          relationship: 'Madre',
-          phone: '0991234567',
-        );
-        expect(firstErr, isNull);
-        expect(controller.profile.contacts, hasLength(1));
-        expect(controller.profile.contacts.single.phone, '0991234567');
+      final firstErr = await controller.addContact(
+        name: 'Ana Pérez',
+        relationship: 'Madre',
+        phone: '0991234567',
+      );
+      expect(firstErr, isNull);
+      expect(controller.profile.contacts, hasLength(1));
+      expect(controller.profile.contacts.single.phone, '0991234567');
 
-        final dupHyphen = await controller.addContact(
-          name: 'Ana Duplicada',
-          relationship: 'Familiar',
-          phone: '099-123-4567',
-        );
-        expect(
-          dupHyphen,
-          'Este número ya está registrado como contacto de emergencia.',
-        );
+      final dupHyphen = await controller.addContact(
+        name: 'Ana Duplicada',
+        relationship: 'Familiar',
+        phone: '099-123-4567',
+      );
+      expect(
+        dupHyphen,
+        'Este número ya está registrado como contacto de emergencia.',
+      );
 
-        final dupParen = await controller.addContact(
-          name: 'Ana Otro Formato',
-          relationship: 'Familiar',
-          phone: '(099) 123.4567',
-        );
-        expect(
-          dupParen,
-          'Este número ya está registrado como contacto de emergencia.',
-        );
+      final dupParen = await controller.addContact(
+        name: 'Ana Otro Formato',
+        relationship: 'Familiar',
+        phone: '(099) 123.4567',
+      );
+      expect(
+        dupParen,
+        'Este número ya está registrado como contacto de emergencia.',
+      );
 
-        expect(controller.profile.contacts, hasLength(1));
-        expect(storage.saveCalls, 1);
-      },
-    );
+      expect(controller.profile.contacts, hasLength(1));
+      expect(storage.saveCalls, 1);
+    });
 
     test('enforces maximum of 5 emergency contacts', () async {
       final storage = _ConfigurableProfileStorage();
@@ -94,50 +91,50 @@ void main() {
         relationship: 'Amigo',
         phone: '0991234566',
       );
-      expect(
-        sixthErr,
-        'Puedes registrar hasta 5 contactos de emergencia.',
-      );
+      expect(sixthErr, 'Puedes registrar hasta 5 contactos de emergencia.');
       expect(controller.profile.contacts, hasLength(5));
       expect(storage.saveCalls, 5);
     });
 
-    test('removeContact deletes matching contact and persists changes', () async {
-      final storage = _ConfigurableProfileStorage(
-        initial: const EmergencyProfile(
-          fullName: 'Carlos Ruiz',
-          contacts: [
-            EmergencyContact(
-              id: 'c-1',
-              name: 'Laura',
-              relationship: 'Hermana',
-              phone: '0991111111',
-            ),
-            EmergencyContact(
-              id: 'c-2',
-              name: 'Pedro',
-              relationship: 'Amigo',
-              phone: '0992222222',
-            ),
-          ],
-        ),
-      );
-      final controller = ProfileController(storage: storage);
-      addTearDown(controller.dispose);
-      await controller.load();
+    test(
+      'removeContact deletes matching contact and persists changes',
+      () async {
+        final storage = _ConfigurableProfileStorage(
+          initial: const EmergencyProfile(
+            fullName: 'Carlos Ruiz',
+            contacts: [
+              EmergencyContact(
+                id: 'c-1',
+                name: 'Laura',
+                relationship: 'Hermana',
+                phone: '0991111111',
+              ),
+              EmergencyContact(
+                id: 'c-2',
+                name: 'Pedro',
+                relationship: 'Amigo',
+                phone: '0992222222',
+              ),
+            ],
+          ),
+        );
+        final controller = ProfileController(storage: storage);
+        addTearDown(controller.dispose);
+        await controller.load();
 
-      final removed = await controller.removeContact('c-1');
-      expect(removed, isTrue);
-      expect(controller.error, isNull);
-      expect(controller.profile.contacts.map((c) => c.id).toList(), ['c-2']);
-      expect(storage.stored.contacts.map((c) => c.id).toList(), ['c-2']);
-    });
+        final removed = await controller.removeContact('c-1');
+        expect(removed, isTrue);
+        expect(controller.error, isNull);
+        expect(controller.profile.contacts.map((c) => c.id).toList(), ['c-2']);
+        expect(storage.stored.contacts.map((c) => c.id).toList(), ['c-2']);
+      },
+    );
   });
 
-  group('ProfileController medical profile sanitization, clamping & storage errors', () {
-    test(
-      'sanitizes newlines in medical profile and clamps countdownSeconds to [10, 30]',
-      () async {
+  group(
+    'ProfileController medical profile sanitization, clamping & storage errors',
+    () {
+      test('sanitizes newlines in medical profile and clamps countdownSeconds to [10, 30]', () async {
         final storage = _ConfigurableProfileStorage();
         final controller = ProfileController(storage: storage);
         addTearDown(controller.dispose);
@@ -179,12 +176,9 @@ void main() {
         );
         expect(savedMid, isTrue);
         expect(controller.profile.countdownSeconds, 22);
-      },
-    );
+      });
 
-    test(
-      'returns false and exposes StorageFailure when saveProfile fails without corrupting state',
-      () async {
+      test('returns false and exposes StorageFailure when saveProfile fails without corrupting state', () async {
         final storage = _ConfigurableProfileStorage(
           initial: const EmergencyProfile(
             fullName: 'Original',
@@ -196,7 +190,9 @@ void main() {
         addTearDown(controller.dispose);
         await controller.load();
 
-        storage.saveFailure = const StorageFailure('Error al escribir Keystore.');
+        storage.saveFailure = const StorageFailure(
+          'Error al escribir Keystore.',
+        );
 
         final updated = await controller.updateMedicalProfile(
           fullName: 'Nuevo Nombre',
@@ -218,7 +214,7 @@ void main() {
         );
         expect(contactError, 'Error al escribir Keystore.');
         expect(controller.profile.contacts, isEmpty);
-      },
-    );
-  });
+      });
+    },
+  );
 }

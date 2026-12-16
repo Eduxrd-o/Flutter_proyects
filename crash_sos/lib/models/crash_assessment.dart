@@ -82,11 +82,12 @@ class CrashAssessment {
     bool isSimulated = false,
     DetectionSource? source,
     this.scoreBreakdown,
-  })  : source = source ??
-            (isSimulated
-                ? DetectionSource.simulated
-                : DetectionSource.automatic),
-        isSimulated = isSimulated || source == DetectionSource.simulated;
+  }) : source =
+           source ??
+           (isSimulated
+               ? DetectionSource.simulated
+               : DetectionSource.automatic),
+       isSimulated = isSimulated || source == DetectionSource.simulated;
 
   final int severityScore; // 0..100
   final CrashSeverity severity;

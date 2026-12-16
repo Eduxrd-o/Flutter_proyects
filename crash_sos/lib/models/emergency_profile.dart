@@ -15,11 +15,11 @@ class EmergencyContact {
   final String phone;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'relationship': relationship,
-        'phone': phone,
-      };
+    'id': id,
+    'name': name,
+    'relationship': relationship,
+    'phone': phone,
+  };
 
   factory EmergencyContact.fromJson(Map<Object?, Object?> rawJson) {
     final json = Map<String, dynamic>.from(rawJson);
@@ -78,14 +78,14 @@ class EmergencyProfile {
   }
 
   Map<String, dynamic> toJson() => {
-        'fullName': fullName,
-        'bloodType': bloodType,
-        'allergies': allergies,
-        'medicalNotes': medicalNotes,
-        'countdownSeconds': countdownSeconds,
-        'contacts': contacts.map((c) => c.toJson()).toList(),
-        'preferredSensitivity': preferredSensitivity.id,
-      };
+    'fullName': fullName,
+    'bloodType': bloodType,
+    'allergies': allergies,
+    'medicalNotes': medicalNotes,
+    'countdownSeconds': countdownSeconds,
+    'contacts': contacts.map((c) => c.toJson()).toList(),
+    'preferredSensitivity': preferredSensitivity.id,
+  };
 
   factory EmergencyProfile.fromJson(Map<Object?, Object?> rawJson) {
     final json = Map<String, dynamic>.from(rawJson);

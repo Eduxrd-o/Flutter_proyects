@@ -47,12 +47,13 @@ class _ConfigurableLocationService implements LocationService {
   _ConfigurableLocationService({
     this.failureToThrow,
     LocationSnapshot? location,
-  }) : _location = location ??
-            LocationSnapshot(
-              latitude: 4.610,
-              longitude: -74.081,
-              timestamp: DateTime(2026, 12, 16, 10, 0),
-            );
+  }) : _location =
+           location ??
+           LocationSnapshot(
+             latitude: 4.610,
+             longitude: -74.081,
+             timestamp: DateTime(2026, 12, 16, 10, 0),
+           );
 
   AppFailure? failureToThrow;
   final LocationSnapshot _location;
@@ -130,7 +131,7 @@ class _ConfigurableHealthApiService implements NearbyHealthApiService {
 
 class _InMemorySecureStorage implements SecureStorageService {
   _InMemorySecureStorage({EmergencyProfile? initialProfile})
-      : _profile = initialProfile ?? const EmergencyProfile();
+    : _profile = initialProfile ?? const EmergencyProfile();
 
   EmergencyProfile _profile;
 
@@ -147,7 +148,7 @@ class _InMemorySecureStorage implements SecureStorageService {
 
 class _InMemoryHistoryStorage implements HistoryStorageService {
   _InMemoryHistoryStorage({List<IncidentRecord>? initialItems})
-      : _items = List<IncidentRecord>.from(initialItems ?? const []);
+    : _items = List<IncidentRecord>.from(initialItems ?? const []);
 
   List<IncidentRecord> _items;
 
@@ -226,11 +227,7 @@ Future<void> _tapSimulatorButton(WidgetTester tester, String label) async {
     matching: find.byType(Scrollable),
   );
   final simTile = find.text('Simulador de Pruebas (Laboratorio)');
-  await tester.scrollUntilVisible(
-    simTile,
-    250,
-    scrollable: monitorScrollable,
-  );
+  await tester.scrollUntilVisible(simTile, 250, scrollable: monitorScrollable);
   await tester.pumpAndSettle();
 
   final targetBtn = find.text(label);
@@ -682,8 +679,10 @@ void main() {
         // Completa ficha médica válida y guarda.
         await tester.drag(find.byType(ListView).first, const Offset(0, 350));
         await tester.pumpAndSettle();
-        final nameField =
-            find.widgetWithText(TextFormField, 'Nombre completo *');
+        final nameField = find.widgetWithText(
+          TextFormField,
+          'Nombre completo *',
+        );
         await tester.enterText(nameField, 'Elena Torres');
         final allergiesField = find.widgetWithText(
           TextFormField,
@@ -854,8 +853,7 @@ void main() {
                   peakGForce: 6.1,
                   peakAngularVelocity: 5.4,
                   outcome: IncidentOutcome.dispatched,
-                  reason:
-                      'Impacto de alta severidad detectado con pérdida de movimiento posterior.',
+                  reason: 'Impacto de alta severidad detectado con pérdida de movimiento posterior.',
                   latitude: 4.610,
                   longitude: -74.081,
                   address: 'Carrera 10 # 20-30, Bogotá',

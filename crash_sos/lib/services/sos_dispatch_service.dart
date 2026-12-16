@@ -4,10 +4,7 @@ import 'package:crash_sos/core/utils/validators.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-typedef UrlLauncherFn = Future<bool> Function(
-  Uri url, {
-  LaunchMode mode,
-});
+typedef UrlLauncherFn = Future<bool> Function(Uri url, {LaunchMode mode});
 
 final RegExp _multiPhoneSeparator = RegExp(r'[;,/|]');
 const int _minPhoneDigits = 3;
@@ -42,10 +39,7 @@ String extractPrimaryPhone(String rawPhone) {
 }
 
 abstract class SosDispatchService {
-  Future<void> sendSms({
-    required String phoneNumber,
-    required String message,
-  });
+  Future<void> sendSms({required String phoneNumber, required String message});
 
   Future<void> sendWhatsApp({
     required String phoneNumber,
@@ -62,7 +56,7 @@ abstract class SosDispatchService {
 
 class UrlLauncherSosDispatchService implements SosDispatchService {
   UrlLauncherSosDispatchService({UrlLauncherFn? launcher})
-      : _launcher = launcher ?? _defaultLauncher;
+    : _launcher = launcher ?? _defaultLauncher;
 
   final UrlLauncherFn _launcher;
 
@@ -92,9 +86,7 @@ class UrlLauncherSosDispatchService implements SosDispatchService {
         '$failureMessage Verifica que exista una aplicación compatible instalada.',
       );
     } on ArgumentError {
-      throw DispatchFailure(
-        '$failureMessage El enlace generado no es válido.',
-      );
+      throw DispatchFailure('$failureMessage El enlace generado no es válido.');
     } catch (_) {
       throw DispatchFailure(failureMessage);
     }

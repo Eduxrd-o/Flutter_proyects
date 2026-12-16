@@ -19,9 +19,9 @@ class NominatimGeocodingService implements GeocodingApiService {
     http.Client? client,
     this.cacheTtl = const Duration(seconds: 60),
     DateTime Function()? clock,
-  })  : _client = client ?? http.Client(),
-        _ownsClient = client == null,
-        _clock = clock ?? DateTime.now;
+  }) : _client = client ?? http.Client(),
+       _ownsClient = client == null,
+       _clock = clock ?? DateTime.now;
 
   static const int _maxCacheEntries = 50;
 
@@ -43,7 +43,9 @@ class NominatimGeocodingService implements GeocodingApiService {
     required double longitude,
   }) async {
     if (!GeoUtils.isValidCoordinate(latitude, longitude)) {
-      throw const ValidationFailure('Las coordenadas recibidas no son válidas.');
+      throw const ValidationFailure(
+        'Las coordenadas recibidas no son válidas.',
+      );
     }
 
     final cacheKey =
@@ -70,14 +72,16 @@ class NominatimGeocodingService implements GeocodingApiService {
     );
 
     try {
-      final response = await _client.get(
-        uri,
-        headers: const {
-          'User-Agent': AppConfig.userAgent,
-          'Accept': 'application/json',
-          'Accept-Language': 'es',
-        },
-      ).timeout(AppConfig.apiTimeout);
+      final response = await _client
+          .get(
+            uri,
+            headers: const {
+              'User-Agent': AppConfig.userAgent,
+              'Accept': 'application/json',
+              'Accept-Language': 'es',
+            },
+          )
+          .timeout(AppConfig.apiTimeout);
 
       if (response.statusCode == 429) {
         throw const NetworkFailure(
@@ -127,19 +131,20 @@ class NominatimGeocodingService implements GeocodingApiService {
   String? _extractReadableAddress(Map<String, dynamic> data) {
     final address = data['address'];
     if (address is Map<String, dynamic>) {
-      final road = (address['road'] ??
-              address['pedestrian'] ??
-              address['residential'])
-          ?.toString()
-          .trim();
+      final road =
+          (address['road'] ?? address['pedestrian'] ?? address['residential'])
+              ?.toString()
+              .trim();
       final houseNumber = address['house_number']?.toString().trim();
-      final suburb = (address['neighbourhood'] ??
-              address['suburb'] ??
-              address['quarter'])
-          ?.toString()
-          .trim();
+      final suburb =
+          (address['neighbourhood'] ?? address['suburb'] ?? address['quarter'])
+              ?.toString()
+              .trim();
       final city =
-          (address['city'] ?? address['town'] ?? address['village'] ?? address['state'])
+          (address['city'] ??
+                  address['town'] ??
+                  address['village'] ??
+                  address['state'])
               ?.toString()
               .trim();
 
@@ -171,10 +176,7 @@ class NominatimGeocodingService implements GeocodingApiService {
 }
 
 class _GeoCacheEntry {
-  const _GeoCacheEntry({
-    required this.address,
-    required this.expiresAt,
-  });
+  const _GeoCacheEntry({required this.address, required this.expiresAt});
 
   final String? address;
   final DateTime expiresAt;

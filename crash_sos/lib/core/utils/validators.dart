@@ -2,8 +2,7 @@
 class Validators {
   const Validators._();
 
-  static final RegExp _phoneAllowedCharsRegex =
-      RegExp(r'^\+?[0-9 \-\.\(\)]+$');
+  static final RegExp _phoneAllowedCharsRegex = RegExp(r'^\+?[0-9 \-\.\(\)]+$');
 
   static const int maxPhoneFormattedLength = 32;
   static const int maxRelationshipLength = 40;

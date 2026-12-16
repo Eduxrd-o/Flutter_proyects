@@ -100,88 +100,94 @@ void main() {
       );
     });
 
-    test('validates blood type, relationship, and optional medical text lengths', () {
-      expect(Validators.validateBloodType('O+'), isNull);
-      expect(Validators.validateBloodType('No especificado'), isNull);
-      expect(Validators.validateBloodType('Z+'), isNotNull);
+    test(
+      'validates blood type, relationship, and optional medical text lengths',
+      () {
+        expect(Validators.validateBloodType('O+'), isNull);
+        expect(Validators.validateBloodType('No especificado'), isNull);
+        expect(Validators.validateBloodType('Z+'), isNotNull);
 
-      expect(Validators.validateRelationship(''), isNull);
-      expect(Validators.validateRelationship('Madre'), isNull);
-      expect(Validators.validateRelationship('A' * 41), isNotNull);
-      expect(Validators.validateRelationship('Madre\nEmergencia'), isNotNull);
+        expect(Validators.validateRelationship(''), isNull);
+        expect(Validators.validateRelationship('Madre'), isNull);
+        expect(Validators.validateRelationship('A' * 41), isNotNull);
+        expect(Validators.validateRelationship('Madre\nEmergencia'), isNotNull);
 
-      expect(
-        Validators.validateOptionalMedicalText(
-          'Penicilina',
-          maxLength: 140,
-          fieldLabel: 'Las alergias',
-        ),
-        isNull,
-      );
-      expect(
-        Validators.validateOptionalMedicalText(
-          'x' * 141,
-          maxLength: 140,
-          fieldLabel: 'Las alergias',
-        ),
-        isNotNull,
-      );
-    });
+        expect(
+          Validators.validateOptionalMedicalText(
+            'Penicilina',
+            maxLength: 140,
+            fieldLabel: 'Las alergias',
+          ),
+          isNull,
+        );
+        expect(
+          Validators.validateOptionalMedicalText(
+            'x' * 141,
+            maxLength: 140,
+            fieldLabel: 'Las alergias',
+          ),
+          isNotNull,
+        );
+      },
+    );
 
-    test('ProfileController enforces new medical and relationship validations', () async {
-      final storage = _InMemoryProfileStorage();
-      final controller = ProfileController(storage: storage);
-      addTearDown(controller.dispose);
+    test(
+      'ProfileController enforces new medical and relationship validations',
+      () async {
+        final storage = _InMemoryProfileStorage();
+        final controller = ProfileController(storage: storage);
+        addTearDown(controller.dispose);
 
-      expect(
-        await controller.updateMedicalProfile(
-          fullName: 'Ana Pérez',
-          bloodType: 'INVALID',
-          allergies: '',
-          medicalNotes: '',
-          countdownSeconds: 15,
-        ),
-        isFalse,
-      );
-      expect(
-        await controller.updateMedicalProfile(
-          fullName: 'Ana Pérez',
-          bloodType: 'O+',
-          allergies: 'a' * 141,
-          medicalNotes: '',
-          countdownSeconds: 15,
-        ),
-        isFalse,
-      );
-      expect(
-        await controller.updateMedicalProfile(
-          fullName: 'Ana Pérez',
-          bloodType: 'O+',
-          allergies: 'Penicilina',
-          medicalNotes: 'n' * 181,
-          countdownSeconds: 15,
-        ),
-        isFalse,
-      );
-      expect(
-        await controller.addContact(
-          name: 'Carlos',
-          relationship: 'r' * 41,
-          phone: '+593 (099) 123-4567',
-        ),
-        isNotNull,
-      );
-      expect(
-        await controller.addContact(
-          name: 'Carlos  Ruiz',
-          relationship: 'Hermano',
-          phone: '+593 (099) 123-4567',
-        ),
-        isNull,
-      );
-      expect(controller.profile.contacts.single.name, 'Carlos Ruiz');
-      expect(controller.profile.contacts.single.phone, '+5930991234567');
-    });
+        expect(
+          await controller.updateMedicalProfile(
+            fullName: 'Ana Pérez',
+            bloodType: 'INVALID',
+            allergies: '',
+            medicalNotes: '',
+            countdownSeconds: 15,
+          ),
+          isFalse,
+        );
+        expect(
+          await controller.updateMedicalProfile(
+            fullName: 'Ana Pérez',
+            bloodType: 'O+',
+            allergies: 'a' * 141,
+            medicalNotes: '',
+            countdownSeconds: 15,
+          ),
+          isFalse,
+        );
+        expect(
+          await controller.updateMedicalProfile(
+            fullName: 'Ana Pérez',
+            bloodType: 'O+',
+            allergies: 'Penicilina',
+            medicalNotes: 'n' * 181,
+            countdownSeconds: 15,
+          ),
+          isFalse,
+        );
+        expect(
+          await controller.addContact(
+            name: 'Carlos',
+            relationship: 'r' * 41,
+            phone: '+593 (099) 123-4567',
+          ),
+          isNotNull,
+        );
+        expect(
+          await controller.addContact(
+            name: 'Carlos  Ruiz',
+            relationship: 'Hermano',
+            phone: '+593 (099) 123-4567',
+          ),
+          isNull,
+        );
+        expect(controller.profile.contacts.single.name, 'Carlos Ruiz');
+        expect(controller.profile.contacts.single.phone, '+5930991234567');
+      },
+    );
 
     test('masks phone numbers for privacy', () {
       expect(Validators.maskPhone('+573001234567'), '*********4567');
@@ -419,19 +425,22 @@ void main() {
       expect(msg, contains('google.com/maps'));
     });
 
-    test('still builds actionable SOS message when offline without address', () {
-      final msg = SosMessageBuilder.build(
-        profile: const EmergencyProfile(fullName: 'Ana Gómez'),
-        location: LocationSnapshot(
-          latitude: 4.61,
-          longitude: -74.08,
-          timestamp: DateTime(2026, 12, 14),
-        ),
-      );
+    test(
+      'still builds actionable SOS message when offline without address',
+      () {
+        final msg = SosMessageBuilder.build(
+          profile: const EmergencyProfile(fullName: 'Ana Gómez'),
+          location: LocationSnapshot(
+            latitude: 4.61,
+            longitude: -74.08,
+            timestamp: DateTime(2026, 12, 14),
+          ),
+        );
 
-      expect(msg, contains('Ana Gómez'));
-      expect(msg, contains('4.61000, -74.08000'));
-    });
+        expect(msg, contains('Ana Gómez'));
+        expect(msg, contains('4.61000, -74.08000'));
+      },
+    );
 
     test('formats manual SOS without false G-force telemetry and includes timestamp/accuracy/cache', () {
       final msg = SosMessageBuilder.build(

@@ -34,11 +34,11 @@ class _StubSensorService implements SensorService {
 class _StubLocationService implements LocationService {
   @override
   Future<LocationSnapshot> getCurrentLocation() async => LocationSnapshot(
-        latitude: 4.61,
-        longitude: -74.08,
-        accuracyMeters: 12,
-        timestamp: DateTime(2026, 12, 15, 10, 30),
-      );
+    latitude: 4.61,
+    longitude: -74.08,
+    accuracyMeters: 12,
+    timestamp: DateTime(2026, 12, 15, 10, 30),
+  );
 
   @override
   Stream<LocationSnapshot> watchLocationStream() => const Stream.empty();
@@ -55,8 +55,7 @@ class _StubGeocodingService implements GeocodingApiService {
   Future<String?> reverseGeocode({
     required double latitude,
     required double longitude,
-  }) async =>
-      'Calle 10 # 5-20';
+  }) async => 'Calle 10 # 5-20';
 }
 
 class _StubHealthApiService implements NearbyHealthApiService {
@@ -65,8 +64,7 @@ class _StubHealthApiService implements NearbyHealthApiService {
     required double latitude,
     required double longitude,
     int radiusMeters = 5000,
-  }) async =>
-      const [];
+  }) async => const [];
 }
 
 class _MemoryProfileStorage implements SecureStorageService {
@@ -163,25 +161,28 @@ void main() {
       expect(smsDecision.isEmergencyNumber, isFalse);
     });
 
-    test('allows only assisted dialer for emergency numbers in real alerts', () {
-      final callDecision = guard.evaluate(
-        targetPhone: '911',
-        source: DetectionSource.manual,
-        channel: EmergencyDispatchGuard.channelCall,
-      );
-      expect(callDecision.allowExternalDispatch, isTrue);
-      expect(callDecision.isDryRun, isFalse);
-      expect(callDecision.isEmergencyNumber, isTrue);
+    test(
+      'allows only assisted dialer for emergency numbers in real alerts',
+      () {
+        final callDecision = guard.evaluate(
+          targetPhone: '911',
+          source: DetectionSource.manual,
+          channel: EmergencyDispatchGuard.channelCall,
+        );
+        expect(callDecision.allowExternalDispatch, isTrue);
+        expect(callDecision.isDryRun, isFalse);
+        expect(callDecision.isEmergencyNumber, isTrue);
 
-      final smsDecision = guard.evaluate(
-        targetPhone: '911',
-        source: DetectionSource.automatic,
-        channel: EmergencyDispatchGuard.channelSms,
-      );
-      expect(smsDecision.allowExternalDispatch, isFalse);
-      expect(smsDecision.isDryRun, isFalse);
-      expect(smsDecision.isEmergencyNumber, isTrue);
-    });
+        final smsDecision = guard.evaluate(
+          targetPhone: '911',
+          source: DetectionSource.automatic,
+          channel: EmergencyDispatchGuard.channelSms,
+        );
+        expect(smsDecision.allowExternalDispatch, isFalse);
+        expect(smsDecision.isDryRun, isFalse);
+        expect(smsDecision.isEmergencyNumber, isTrue);
+      },
+    );
 
     test('allows external dispatch to personal contacts in real alerts', () {
       final decision = guard.evaluate(
@@ -196,19 +197,24 @@ void main() {
   });
 
   group('MonitorController dispatch guardrails and manual SOS', () {
-    Future<({
-      MonitorController monitor,
-      _SpyDispatchService dispatchSpy,
-      HistoryController history,
-    })> createController({
+    Future<
+      ({
+        MonitorController monitor,
+        _SpyDispatchService dispatchSpy,
+        HistoryController history,
+      })
+    >
+    createController({
       EmergencyProfile profile = const EmergencyProfile(countdownSeconds: 1),
       AppFailure? dispatchFailure,
     }) async {
-      final profileController =
-          ProfileController(storage: _MemoryProfileStorage(profile));
+      final profileController = ProfileController(
+        storage: _MemoryProfileStorage(profile),
+      );
       await profileController.load();
-      final historyController =
-          HistoryController(storage: _MemoryHistoryStorage());
+      final historyController = HistoryController(
+        storage: _MemoryHistoryStorage(),
+      );
       await historyController.load();
       final dispatchSpy = _SpyDispatchService(failureToThrow: dispatchFailure);
 
@@ -249,31 +255,34 @@ void main() {
       expect(setup.history.incidents.first.isSimulated, isTrue);
     });
 
-    test('manual SOS uses DetectionSource.manual and builds manual event message', () async {
-      final setup = await createController(
-        profile: const EmergencyProfile(
-          fullName: 'Carlos Ruiz',
-          countdownSeconds: 10,
-          contacts: [
-            EmergencyContact(
-              id: 'c1',
-              name: 'Laura',
-              relationship: 'Hermana',
-              phone: '+573001112233',
-            ),
-          ],
-        ),
-      );
-      addTearDown(setup.monitor.dispose);
+    test(
+      'manual SOS uses DetectionSource.manual and builds manual event message',
+      () async {
+        final setup = await createController(
+          profile: const EmergencyProfile(
+            fullName: 'Carlos Ruiz',
+            countdownSeconds: 10,
+            contacts: [
+              EmergencyContact(
+                id: 'c1',
+                name: 'Laura',
+                relationship: 'Hermana',
+                phone: '+573001112233',
+              ),
+            ],
+          ),
+        );
+        addTearDown(setup.monitor.dispose);
 
-      setup.monitor.triggerManualSos();
-      expect(setup.monitor.activeAssessment?.source, DetectionSource.manual);
-      expect(
-        setup.monitor.currentSosMessage,
-        contains('Evento: Alerta SOS activada manualmente.'),
-      );
-      expect(setup.monitor.currentSosMessage, isNot(contains('CRÍTICO')));
-    });
+        setup.monitor.triggerManualSos();
+        expect(setup.monitor.activeAssessment?.source, DetectionSource.manual);
+        expect(
+          setup.monitor.currentSosMessage,
+          contains('Evento: Alerta SOS activada manualmente.'),
+        );
+        expect(setup.monitor.currentSosMessage, isNot(contains('CRÍTICO')));
+      },
+    );
 
     test('real alert expiration without contact opens assisted 911 dialer and surfaces failures', () async {
       final setup = await createController(

@@ -25,7 +25,8 @@ class GeoUtils {
     final lat1 = _degToRad(startLat);
     final lat2 = _degToRad(endLat);
 
-    final a = math.pow(math.sin(dLat / 2), 2) +
+    final a =
+        math.pow(math.sin(dLat / 2), 2) +
         math.pow(math.sin(dLon / 2), 2) * math.cos(lat1) * math.cos(lat2);
     final clampedA = a.clamp(0.0, 1.0);
     final c = 2 * math.atan2(math.sqrt(clampedA), math.sqrt(1 - clampedA));

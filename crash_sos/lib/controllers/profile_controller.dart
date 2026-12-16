@@ -61,17 +61,17 @@ class ProfileController extends ChangeNotifier {
   }) async {
     final validationError =
         Validators.validateName(fullName, field: 'Tu nombre') ??
-            Validators.validateBloodType(bloodType) ??
-            Validators.validateOptionalMedicalText(
-              allergies,
-              maxLength: Validators.maxAllergiesLength,
-              fieldLabel: 'Las alergias',
-            ) ??
-            Validators.validateOptionalMedicalText(
-              medicalNotes,
-              maxLength: Validators.maxMedicalNotesLength,
-              fieldLabel: 'Las notas médicas',
-            );
+        Validators.validateBloodType(bloodType) ??
+        Validators.validateOptionalMedicalText(
+          allergies,
+          maxLength: Validators.maxAllergiesLength,
+          fieldLabel: 'Las alergias',
+        ) ??
+        Validators.validateOptionalMedicalText(
+          medicalNotes,
+          maxLength: Validators.maxMedicalNotesLength,
+          fieldLabel: 'Las notas médicas',
+        );
     if (validationError != null) {
       _error = ValidationFailure(validationError);
       _safeNotify();
@@ -106,8 +106,10 @@ class ProfileController extends ChangeNotifier {
     required String relationship,
     required String phone,
   }) async {
-    final nameError =
-        Validators.validateName(name, field: 'El nombre del contacto');
+    final nameError = Validators.validateName(
+      name,
+      field: 'El nombre del contacto',
+    );
     if (nameError != null) return nameError;
 
     final relationshipError = Validators.validateRelationship(relationship);
@@ -149,17 +151,16 @@ class ProfileController extends ChangeNotifier {
         throw ValidationFailure(validationFailure!);
       }
       if (current.contacts.length >= 5) {
-        validationFailure =
-            'Puedes registrar hasta 5 contactos de emergencia.';
+        validationFailure = 'Puedes registrar hasta 5 contactos de emergencia.';
         throw ValidationFailure(validationFailure!);
       }
-      return current.copyWith(
-        contacts: [...current.contacts, contact],
-      );
+      return current.copyWith(contacts: [...current.contacts, contact]);
     });
     return saved
         ? null
-        : (validationFailure ?? _error?.message ?? 'No se pudo guardar el contacto.');
+        : (validationFailure ??
+              _error?.message ??
+              'No se pudo guardar el contacto.');
   }
 
   Future<bool> removeContact(String id) async {

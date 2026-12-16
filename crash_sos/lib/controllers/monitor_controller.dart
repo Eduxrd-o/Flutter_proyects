@@ -34,15 +34,16 @@ class MonitorController extends ChangeNotifier {
     AlertFeedbackService? alertFeedbackService,
     CrashDetectionEngine? engine,
     EmergencyDispatchGuard? dispatchGuard,
-  })  : _alertFeedbackService =
-            alertFeedbackService ?? DeviceAlertFeedbackService(),
-        _engine = engine ??
-            CrashDetectionEngine(
-              profile: _profileController.profile.preferredSensitivity,
-            ),
-        _dispatchGuard = dispatchGuard ?? const EmergencyDispatchGuard(),
-        _lastSyncedProfileSensitivity =
-            _profileController.profile.preferredSensitivity {
+  }) : _alertFeedbackService =
+           alertFeedbackService ?? DeviceAlertFeedbackService(),
+       _engine =
+           engine ??
+           CrashDetectionEngine(
+             profile: _profileController.profile.preferredSensitivity,
+           ),
+       _dispatchGuard = dispatchGuard ?? const EmergencyDispatchGuard(),
+       _lastSyncedProfileSensitivity =
+           _profileController.profile.preferredSensitivity {
     _sensorService.gyroscopeAvailability?.addListener(
       _onGyroscopeAvailabilityChanged,
     );
@@ -161,11 +162,11 @@ class MonitorController extends ChangeNotifier {
   }
 
   String get currentSosMessage => SosMessageBuilder.build(
-        profile: _profileController.profile,
-        assessment: _activeAssessment,
-        location: _alertLocation,
-        nearestHospital: _alertNearestHospital,
-      );
+    profile: _profileController.profile,
+    assessment: _activeAssessment,
+    location: _alertLocation,
+    nearestHospital: _alertNearestHospital,
+  );
 
   void _onProfileChanged() {
     if (_disposed) return;
@@ -226,14 +227,15 @@ class MonitorController extends ChangeNotifier {
           _cancelLocationSpeedStream();
           _isMonitoring = false;
           _engine.reset();
-          _sensorWarning =
-              'El flujo de sensores se detuvo inesperadamente. Reactiva el monitoreo para continuar.';
+          _sensorWarning = 'El flujo de sensores se detuvo inesperadamente. Reactiva el monitoreo para continuar.';
           _lastStatusFeedback = _sensorWarning;
           _safeNotify();
         },
         cancelOnError: true,
       );
-      if (_isMonitoring && !_disposed && monitorSessionId == _monitorSessionId) {
+      if (_isMonitoring &&
+          !_disposed &&
+          monitorSessionId == _monitorSessionId) {
         _sensorSub = sub;
         unawaited(_precheckLocationAndSpeed(monitorSessionId));
       } else {
@@ -399,17 +401,17 @@ class MonitorController extends ChangeNotifier {
     final effectiveSpeed = sample.speedMetersPerSecond ?? _liveSpeedMps;
     final enrichedSample =
         sample.speedMetersPerSecond == null && effectiveSpeed != null
-            ? SensorSample(
-                ax: sample.ax,
-                ay: sample.ay,
-                az: sample.az,
-                gx: sample.gx,
-                gy: sample.gy,
-                gz: sample.gz,
-                timestamp: sample.timestamp,
-                speedMetersPerSecond: effectiveSpeed,
-              )
-            : sample;
+        ? SensorSample(
+            ax: sample.ax,
+            ay: sample.ay,
+            az: sample.az,
+            gx: sample.gx,
+            gy: sample.gy,
+            gz: sample.gz,
+            timestamp: sample.timestamp,
+            speedMetersPerSecond: effectiveSpeed,
+          )
+        : sample;
 
     if (!_hasActiveAlert) {
       final assessment = _engine.processSample(enrichedSample);
@@ -499,7 +501,16 @@ class MonitorController extends ChangeNotifier {
   void simulateCriticalImpact() {
     final t0 = DateTime.now();
     final samples = <SensorSample>[
-      SensorSample(ax: 0, ay: 0, az: 9.8, gx: 0.1, gy: 0.1, gz: 0.0, timestamp: t0, speedMetersPerSecond: 9.5),
+      SensorSample(
+        ax: 0,
+        ay: 0,
+        az: 9.8,
+        gx: 0.1,
+        gy: 0.1,
+        gz: 0.0,
+        timestamp: t0,
+        speedMetersPerSecond: 9.5,
+      ),
       SensorSample(
         ax: 38.0,
         ay: -28.0,
@@ -527,7 +538,8 @@ class MonitorController extends ChangeNotifier {
 
   void simulateModerateFall() {
     final t0 = DateTime.now();
-    final gTarget = _engine.profile.gThreshold * 1.05 * SensorSample.standardGravity;
+    final gTarget =
+        _engine.profile.gThreshold * 1.05 * SensorSample.standardGravity;
     final samples = <SensorSample>[
       SensorSample(
         ax: gTarget,
@@ -554,7 +566,8 @@ class MonitorController extends ChangeNotifier {
 
   void simulatePocketFalsePositive() {
     final t0 = DateTime.now();
-    final gTarget = _engine.profile.gThreshold * 1.15 * SensorSample.standardGravity;
+    final gTarget =
+        _engine.profile.gThreshold * 1.15 * SensorSample.standardGravity;
     final samples = <SensorSample>[
       SensorSample(
         ax: gTarget,
@@ -699,8 +712,7 @@ class MonitorController extends ChangeNotifier {
       }
 
       if (address == null && facilities.isEmpty) {
-        _contextNotice =
-            'Sin acceso a internet: el SOS incluirá tus coordenadas GPS exactas.';
+        _contextNotice = 'Sin acceso a internet: el SOS incluirá tus coordenadas GPS exactas.';
       } else {
         _contextNotice = null;
       }
@@ -712,8 +724,7 @@ class MonitorController extends ChangeNotifier {
           '${e.message} Aun así puedes enviar la alerta SOS de inmediato.';
     } catch (_) {
       if (_disposed || !_hasActiveAlert || sessionId != _alertSessionId) return;
-      _contextNotice =
-          'No se pudo resolver la ubicación; el SOS puede enviarse manualmente.';
+      _contextNotice = 'No se pudo resolver la ubicación; el SOS puede enviarse manualmente.';
     } finally {
       if (!_disposed && _hasActiveAlert && sessionId == _alertSessionId) {
         _isEnrichingContext = false;
@@ -791,8 +802,7 @@ class MonitorController extends ChangeNotifier {
       } catch (_) {
         if (_disposed || sessionId != _alertSessionId) return;
         _setDispatchStatus(
-          message:
-              'No se pudo abrir la app de SMS automáticamente. Usa los botones manuales.',
+          message: 'No se pudo abrir la app de SMS automáticamente. Usa los botones manuales.',
           isError: true,
           updateContextNotice: true,
         );
@@ -830,10 +840,7 @@ class MonitorController extends ChangeNotifier {
       if (_disposed || sessionId != _alertSessionId) return;
       await _logDispatchedOnce(sessionId: sessionId);
       if (_disposed || sessionId != _alertSessionId) return;
-      _setDispatchStatus(
-        message: decision.message,
-        isError: false,
-      );
+      _setDispatchStatus(message: decision.message, isError: false);
     } on AppFailure catch (e) {
       if (_disposed || sessionId != _alertSessionId) return;
       _setDispatchStatus(
@@ -1108,8 +1115,8 @@ class MonitorController extends ChangeNotifier {
       final statusMsg = decision.isEmergencyNumber
           ? decision.message
           : (customPhone == null && primary != null
-              ? 'Marcador abierto para llamar a ${primary.name}.'
-              : 'Marcador telefónico abierto.');
+                ? 'Marcador abierto para llamar a ${primary.name}.'
+                : 'Marcador telefónico abierto.');
       _setDispatchStatus(message: statusMsg, isError: false);
       return null;
     } on AppFailure catch (e) {
