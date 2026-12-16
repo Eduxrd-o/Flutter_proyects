@@ -33,7 +33,6 @@ enum DetectionSource {
   }
 }
 
-/// Desglose explicable de los factores que componen el puntaje de severidad.
 class CrashScoreBreakdown {
   const CrashScoreBreakdown({
     required this.impactPoints,
@@ -68,7 +67,6 @@ class CrashScoreBreakdown {
   int get totalScore => rawScore.round().clamp(0, 100);
 }
 
-/// Resultado generado por la regla de negocio `CrashDetectionEngine`.
 class CrashAssessment {
   const CrashAssessment({
     required this.severityScore,

@@ -1,7 +1,6 @@
 import 'package:crash_sos/core/utils/validators.dart';
 import 'package:crash_sos/models/crash_assessment.dart';
 
-/// Resultado de evaluación de seguridad antes de invocar un canal externo SOS.
 class DispatchGuardDecision {
   const DispatchGuardDecision({
     required this.allowExternalDispatch,
@@ -18,8 +17,7 @@ class DispatchGuardDecision {
   final String message;
 }
 
-/// Guardrail de dominio para evitar despachos reales o llamadas accidentales
-/// a líneas de emergencia (911/112/123/999) durante simulaciones o canales no asistidos.
+/// Bloquea despachos reales en simulacro y restringe líneas de emergencia a ACTION_DIAL.
 class EmergencyDispatchGuard {
   const EmergencyDispatchGuard();
 
@@ -44,7 +42,6 @@ class EmergencyDispatchGuard {
     final cleanedPhone = Validators.normalizePhone(targetPhone);
     final channelLabel = _channelLabel(normalizedChannel);
 
-    // Regla 1: En modo simulación NUNCA se permite despacho externo real.
     if (source == DetectionSource.simulated) {
       final message = emergencyTarget
           ? 'Simulacro seguro completado: se bloqueó el intento de $channelLabel al $cleanedPhone. No se realizó ninguna llamada ni SMS real.'
@@ -58,8 +55,7 @@ class EmergencyDispatchGuard {
       );
     }
 
-    // Regla 2: En alerta real dirigida a un número de emergencias, solo se permite
-    // marcación asistida (ACTION_DIAL), nunca SMS/WhatsApp automático sin aviso.
+    // Líneas de emergencia: solo marcación asistida (ACTION_DIAL).
     if (emergencyTarget) {
       if (normalizedChannel == channelCall) {
         return DispatchGuardDecision(
@@ -81,7 +77,6 @@ class EmergencyDispatchGuard {
       );
     }
 
-    // Regla 3: Contacto personal en alerta real (automática o manual).
     return DispatchGuardDecision(
       allowExternalDispatch: true,
       isDryRun: false,

@@ -16,7 +16,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val ALERT_FEEDBACK_CHANNEL = "crash_sos/alert_feedback"
         private const val ALARM_TONE_DURATION_MS = 320
-        // Patrón SOS corto-largo (cabe dentro de cada pulso de 1 segundo).
+        // Patrón corto-largo (cabe dentro del pulso de 1 s).
         private val SOS_VIBRATION_PATTERN = longArrayOf(0, 120, 80, 120, 80, 320)
     }
 
@@ -71,7 +71,7 @@ class MainActivity : FlutterActivity() {
                 ALARM_TONE_DURATION_MS
             )
         } catch (_: Throwable) {
-            // Fallback seguro si el dispositivo o emulador no expone STREAM_ALARM.
+            // STREAM_ALARM puede no estar disponible en emuladores.
             releaseToneGenerator()
         }
     }
@@ -89,7 +89,6 @@ class MainActivity : FlutterActivity() {
                 vibrator.vibrate(SOS_VIBRATION_PATTERN, -1)
             }
         } catch (_: Throwable) {
-            // Evita fallos en hardware/emuladores sin soporte de vibración.
         }
     }
 
@@ -97,7 +96,6 @@ class MainActivity : FlutterActivity() {
         try {
             resolveVibrator()?.cancel()
         } catch (_: Throwable) {
-            // Ignora errores de cancelación en hardware no disponible.
         }
         releaseToneGenerator()
     }
@@ -106,12 +104,10 @@ class MainActivity : FlutterActivity() {
         try {
             toneGenerator?.stopTone()
         } catch (_: Throwable) {
-            // Ignora si el tono ya había finalizado.
         }
         try {
             toneGenerator?.release()
         } catch (_: Throwable) {
-            // Ignora si el recurso ya fue liberado.
         }
         toneGenerator = null
     }
@@ -125,7 +121,6 @@ class MainActivity : FlutterActivity() {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
             } catch (_: Throwable) {
-                // Ignora si la ventana ya no está adjunta.
             }
         }
     }

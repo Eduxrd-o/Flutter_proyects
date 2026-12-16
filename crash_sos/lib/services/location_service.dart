@@ -88,8 +88,7 @@ class GeolocatorLocationService implements LocationService {
         yield _positionToSnapshot(position);
       }
     } catch (_) {
-      // Si el stream de ubicación falla o se revoca el permiso en vivo,
-      // finaliza sin interrumpir el monitoreo inercial.
+      // Cierra el stream sin interrumpir el monitoreo inercial.
     }
   }
 
@@ -102,9 +101,7 @@ class GeolocatorLocationService implements LocationService {
       if (lastKnown != null) {
         return _positionToSnapshot(lastKnown, isCached: true);
       }
-    } catch (_) {
-      // Si falla la consulta de última posición conocida, se reporta tiempo agotado de GPS.
-    }
+    } catch (_) {}
     throw const TimeoutFailure(
       'No se pudo fijar la señal GPS a tiempo. Intenta en un lugar más despejado.',
     );

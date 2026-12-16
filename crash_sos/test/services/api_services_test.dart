@@ -41,7 +41,6 @@ void main() {
             'city': 'Bogotá',
           },
         });
-        // Sin header charset=utf-8 para asegurar que decodifica response.bodyBytes en UTF-8.
         return http.Response.bytes(
           utf8.encode(rawJson),
           200,
@@ -97,7 +96,6 @@ void main() {
         latitude: 4.62811,
         longitude: -74.06512,
       );
-      // Coordenada muy cercana con el mismo redondeo a 3 decimales -> hit de caché.
       final second = await service.reverseGeocode(
         latitude: 4.62849,
         longitude: -74.06549,
@@ -107,7 +105,6 @@ void main() {
       expect(first, 'Clínica España #1');
       expect(second, 'Clínica España #1');
 
-      // Al vencer el TTL debe consultar nuevamente.
       now = now.add(const Duration(seconds: 61));
       final third = await service.reverseGeocode(
         latitude: 4.62811,
@@ -156,7 +153,6 @@ void main() {
         requestedHosts.add(request.url.toString());
         capturedQuery = request.bodyFields['data'];
         if (requestedHosts.length == 1) {
-          // Simula saturación del servidor principal (HTTP 504).
           return http.Response('Gateway Timeout', 504);
         }
         final rawJson = jsonEncode({
@@ -184,7 +180,6 @@ void main() {
             },
           ],
         });
-        // Sin charset=utf-8 para validar decodificación explícita de response.bodyBytes.
         return http.Response.bytes(
           utf8.encode(rawJson),
           200,
@@ -273,7 +268,6 @@ void main() {
             'display_name': 'Clínica Central Urgencias, Carrera 10, Bogotá',
           },
           {
-            // Entrada sin coordenadas válidas debe ignorarse.
             'place_id': 903,
             'lat': 'invalid',
             'lon': '-74.08',
@@ -400,7 +394,6 @@ void main() {
           longitude: -74.0811,
           radiusMeters: 5000,
         );
-        // Mismo redondeo a 3 decimales y mismo radio -> no dispara HTTP.
         final second = await service.findNearbyFacilities(
           latitude: 4.6104,
           longitude: -74.0814,
@@ -410,7 +403,6 @@ void main() {
         expect(first.first.name, 'Clínica España #1');
         expect(second.first.name, 'Clínica España #1');
 
-        // Distinto radio -> nueva consulta HTTP.
         final differentRadius = await service.findNearbyFacilities(
           latitude: 4.6101,
           longitude: -74.0811,
@@ -419,7 +411,6 @@ void main() {
         expect(calls, 2);
         expect(differentRadius.first.name, 'Clínica España #2');
 
-        // Al expirar TTL para el primer radio -> nueva consulta HTTP.
         now = now.add(const Duration(seconds: 61));
         final afterExpiry = await service.findNearbyFacilities(
           latitude: 4.6101,

@@ -1,4 +1,3 @@
-/// Perfiles de sensibilidad configurables según el contexto de movilidad.
 enum SensitivityProfile {
   personalFall(
     id: 'personal_fall',

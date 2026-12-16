@@ -46,7 +46,7 @@ void main() {
       );
       expect(meters.isNaN, isFalse);
       expect(meters.isFinite, isTrue);
-      // Half circumference of Earth (~20,015 km).
+      // Semicircunferencia terrestre (~20 015 km).
       expect(meters, greaterThan(20000000));
       expect(meters, lessThan(20030000));
 
@@ -316,7 +316,6 @@ void main() {
       expect(restoredManual.source, DetectionSource.manual);
       expect(restoredManual.isSimulated, isFalse);
 
-      // Clamping y retrocompatibilidad sin el campo 'source'.
       final legacyOver = IncidentRecord.fromJson(const {
         'id': 'legacy_1',
         'timestamp': '2026-12-15T12:00:00.000Z',

@@ -9,11 +9,7 @@ typedef UrlLauncherFn = Future<bool> Function(Uri url, {LaunchMode mode});
 final RegExp _multiPhoneSeparator = RegExp(r'[;,/|]');
 const int _minPhoneDigits = 3;
 
-/// Extrae y normaliza el primer número telefónico válido de una cadena cruda.
-///
-/// Soporta múltiples números frecuentes en OpenStreetMap separados por `;`,
-/// `,`, `/` o `|`. Permite números cortos de emergencia (mínimo 3 dígitos,
-/// como `911`) y lanza [DispatchFailure] si no hay dígitos suficientes.
+/// Extrae el primer teléfono válido (soporta listas OSM separadas por `; , / |` y cortos >= 3 dígitos).
 String extractPrimaryPhone(String rawPhone) {
   final trimmed = rawPhone.trim();
   if (trimmed.isEmpty) {

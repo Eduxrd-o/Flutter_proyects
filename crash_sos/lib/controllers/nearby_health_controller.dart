@@ -60,8 +60,7 @@ class NearbyHealthController extends ChangeNotifier {
       _location = currentLoc;
       _safeNotify();
 
-      // Consulta en paralelo dirección legible (Nominatim) y centros médicos (Overpass).
-      // Envuelto en un Future seguro que nunca queda huérfano con error no capturado.
+      // Geocoding en paralelo; captura errores para evitar un Future huérfano.
       final Future<String?> addressFuture = () async {
         try {
           return await _geocodingService.reverseGeocode(

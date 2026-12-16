@@ -66,7 +66,6 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10));
       accelController.add(AccelerometerEvent(1.0, 2.0, 9.8, DateTime.now()));
 
-      // Espera más allá del timeout del watchdog para comprobar que fue cancelado.
       await Future<void>.delayed(const Duration(milliseconds: 140));
 
       expect(errors, isEmpty);
@@ -110,7 +109,6 @@ void main() {
         onError: errors.add,
       );
 
-      // El giroscopio falla antes o durante la escucha.
       gyroController.addError(StateError('No gyroscope hardware'));
       await Future<void>.delayed(const Duration(milliseconds: 20));
 
@@ -118,7 +116,6 @@ void main() {
       expect(fallbackCalls, 1);
       expect(availabilityUpdates, contains(false));
 
-      // El acelerómetro sigue emitiendo con componentes giroscópicos en 0.
       accelController.add(AccelerometerEvent(0.0, 0.0, 9.8, DateTime.now()));
       await Future<void>.delayed(const Duration(milliseconds: 20));
 

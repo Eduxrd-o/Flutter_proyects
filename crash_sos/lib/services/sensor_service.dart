@@ -62,9 +62,7 @@ class DeviceSensorService implements SensorService {
           const Duration(seconds: 2),
           onTimeout: () {},
         );
-      } catch (_) {
-        // Ignora errores de cancelación de canales nativos de sensores.
-      }
+      } catch (_) {}
     }
 
     Future<void> cleanup({bool closeController = false}) async {
@@ -86,9 +84,7 @@ class DeviceSensorService implements SensorService {
             const Duration(seconds: 1),
             onTimeout: () {},
           );
-        } catch (_) {
-          // Evita bloqueos si el controlador ya estaba cerrándose.
-        }
+        } catch (_) {}
       }
     }
 
@@ -131,7 +127,7 @@ class DeviceSensorService implements SensorService {
               lastGz = event.z;
             },
             onError: (_) {
-              // Si el dispositivo carece de giroscopio, degrada a acelerómetro puro.
+              // Sin giroscopio: continúa solo con acelerómetro.
               lastGx = 0.0;
               lastGy = 0.0;
               lastGz = 0.0;

@@ -245,7 +245,6 @@ void main() {
       );
       addTearDown(monitor.dispose);
 
-      // Inicia Alerta A y se cancela antes de que resuelva su GPS.
       monitor.triggerManualSos();
       expect(monitor.hasActiveAlert, isTrue);
       expect(monitor.isEnrichingContext, isTrue);
@@ -253,12 +252,10 @@ void main() {
       expect(monitor.hasActiveAlert, isFalse);
       expect(monitor.isEnrichingContext, isFalse);
 
-      // Inicia Alerta B con su propia sesión.
       monitor.triggerManualSos();
       expect(monitor.hasActiveAlert, isTrue);
       expect(monitor.isEnrichingContext, isTrue);
 
-      // Resuelve GPS de Alerta B primero.
       gpsAlertB.complete(
         LocationSnapshot(
           latitude: 6.2442,
@@ -271,7 +268,6 @@ void main() {
       expect(monitor.alertLocation?.longitude, closeTo(-75.5812, 0.0001));
       expect(monitor.isEnrichingContext, isFalse);
 
-      // Ahora resuelve tardíamente el GPS de Alerta A: NO debe sobrescribir Alerta B.
       gpsAlertA.complete(
         LocationSnapshot(
           latitude: 4.6097,
@@ -331,7 +327,6 @@ void main() {
       expect(monitor.hasDispatchError, isFalse);
       expect(monitor.isEnrichingContext, isFalse);
 
-      // Un falso positivo posterior no debe heredar coordenadas ni hospital previos.
       monitor.simulatePocketFalsePositive();
       await _flushMicrotasks();
 
@@ -345,7 +340,6 @@ void main() {
     });
 
     test('DispatchFailure prevents logging IncidentOutcome.dispatched while successful dispatch logs and enriches late GPS', () async {
-      // Caso 1: fallo de despacho NO registra incidente como dispatched.
       final profileController = ProfileController(
         storage: _MemoryProfileStorage(_profileWithContact),
       );
@@ -392,7 +386,6 @@ void main() {
       expect(callError, 'No hay app de SMS.');
       expect(failedHistory.incidents, isEmpty);
 
-      // Caso 2: despacho exitoso antes de GPS tardío actualiza el mismo incidente via upsert.
       final lateGps = Completer<LocationSnapshot>();
       final successHistory = HistoryController(
         storage: _MemoryHistoryStorage(),
@@ -452,7 +445,6 @@ void main() {
       );
       await historyController.load();
 
-      // Caso 1: error síncrono disparado dentro de .listen(...) antes de que retorne.
       final syncMonitor = MonitorController(
         sensorService: _ConfigurableSensorService(
           streamFactory: () => _ImmediateSyncErrorStream(
@@ -481,7 +473,6 @@ void main() {
       expect(syncMonitor.sensorUnavailable, isTrue);
       expect(syncMonitor.sensorWarning, 'Acelerómetro no disponible.');
 
-      // Caso 2: error inmediato en Stream.error(...) (microtask).
       final asyncMonitor = MonitorController(
         sensorService: _ConfigurableSensorService(
           streamFactory: () => Stream<SensorSample>.error(
@@ -550,13 +541,11 @@ void main() {
       await monitor.toggleMonitoring();
       expect(monitor.isMonitoring, isTrue);
 
-      // Cierre inesperado del stream de sensores.
       await controller.close();
       await _flushMicrotasks();
       expect(monitor.isMonitoring, isFalse);
       expect(monitor.sensorWarning, isNotNull);
 
-      // Un falso positivo con error en storage no debe producir excepción no capturada.
       monitor.simulatePocketFalsePositive();
       await _flushMicrotasks();
       expect(throwingHistory.incidents, hasLength(1));
@@ -601,12 +590,10 @@ void main() {
       monitor.startMonitoring();
       await _flushMicrotasks();
 
-      // El escudo inercial sigue activo pese a falta de permiso GPS.
       expect(monitor.isMonitoring, isTrue);
       expect(monitor.locationPrecheckFailure, isA<PermissionDeniedFailure>());
       expect(monitor.lastStatusFeedback, contains('Escudo inercial activo'));
 
-      // Caída en vivo del giroscopio actualiza motor y mensaje reactivamente.
       gyroNotifier.value = false;
       expect(engine.gyroscopeAvailable, isFalse);
       expect(
@@ -662,7 +649,6 @@ void main() {
       await _flushMicrotasks();
       expect(monitor.liveSpeedMetersPerSecond, closeTo(10.0, 0.01));
 
-      // Muestra previa al impacto sin speed explícito hereda 10 m/s del GPS en vivo.
       final t0 = DateTime.now();
       sensorController.add(
         SensorSample(
@@ -677,7 +663,6 @@ void main() {
       );
       await _flushMicrotasks();
 
-      // Impacto fuerte + frenado brusco reportado por stream GPS.
       locationController.add(
         LocationSnapshot(
           latitude: 4.6101,
@@ -817,12 +802,10 @@ void main() {
       expect(monitor.isMonitoring, isTrue);
       expect(monitor.isTogglingMonitor, isFalse);
 
-      // Pausar aunque el stream nativo nunca complete su cancel(): debe liberarse en <= 3s.
       await monitor.toggleMonitoring().timeout(const Duration(seconds: 4));
       expect(monitor.isMonitoring, isFalse);
       expect(monitor.isTogglingMonitor, isFalse);
 
-      // Puede reactivar el escudo sin quedar congelado.
       await monitor.toggleMonitoring();
       expect(monitor.isMonitoring, isTrue);
       expect(monitor.isTogglingMonitor, isFalse);

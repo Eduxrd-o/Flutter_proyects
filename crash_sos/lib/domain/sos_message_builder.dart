@@ -4,8 +4,6 @@ import 'package:crash_sos/models/emergency_profile.dart';
 import 'package:crash_sos/models/health_facility.dart';
 import 'package:crash_sos/models/location_snapshot.dart';
 
-/// Construye el mensaje SOS estructurado para SMS o WhatsApp, adaptándose
-/// con elegancia incluso si no hay internet o faltan datos opcionales.
 class SosMessageBuilder {
   const SosMessageBuilder._();
 

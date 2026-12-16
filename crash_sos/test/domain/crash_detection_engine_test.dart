@@ -25,7 +25,7 @@ void main() {
             timestamp: t0,
             speedMetersPerSecond: 10.0,
           ),
-          // Pico fuerte ~5.1 G + giroscopio elevado
+          // ~5.1 G
           SensorSample(
             ax: 38.0,
             ay: -25.0,
@@ -36,7 +36,6 @@ void main() {
             timestamp: t0.add(const Duration(milliseconds: 100)),
             speedMetersPerSecond: 1.5,
           ),
-          // Ventana post-impacto de 2.5 s con inmovilidad (~1 G estable)
           for (int i = 1; i <= 6; i++)
             SensorSample(
               ax: 0.3,
@@ -66,7 +65,7 @@ void main() {
       final t0 = DateTime(2026, 12, 14, 10, 5, 0);
 
       final samples = <SensorSample>[
-        // Pico justo por encima de 2.8 G (~3.1 G)
+        // ~3.1 G
         SensorSample(
           ax: 30.0,
           ay: 4.0,
@@ -76,7 +75,6 @@ void main() {
           gz: 0.8,
           timestamp: t0,
         ),
-        // Movimiento activo continuo posterior (caminando/guardando en bolsillo)
         for (int i = 1; i <= 6; i++)
           SensorSample(
             ax: i.isEven ? 6.0 : -5.5,
@@ -203,7 +201,6 @@ void main() {
       }
       expect(engine.phase, DetectionPhase.monitoring);
 
-      // Incluso durante verificación post-impacto, un sample NaN se descarta limpiamente.
       engine.processSample(
         SensorSample(
           ax: 35.0,
@@ -241,7 +238,6 @@ void main() {
       final t0 = DateTime(2026, 12, 14, 10, 25, 0);
 
       final samples = <SensorSample>[
-        // Teléfono apoyado plano sobre escritorio (~1.0 G, sin caída libre)
         for (int i = 0; i < 4; i++)
           SensorSample(
             ax: 0.0,
@@ -252,7 +248,7 @@ void main() {
             gz: 0.01,
             timestamp: t0.add(Duration(milliseconds: i * 200)),
           ),
-        // Golpe seco sobre escritorio: 3.4 G, baja rotación
+        // ~3.4 G
         SensorSample(
           ax: 0.5,
           ay: 0.5,
@@ -262,7 +258,6 @@ void main() {
           gz: 0.15,
           timestamp: t0.add(const Duration(milliseconds: 800)),
         ),
-        // Sigue plano sobre el escritorio (misma orientación Δθ ≈ 0°)
         for (int i = 1; i <= 6; i++)
           SensorSample(
             ax: 0.05,
@@ -294,7 +289,6 @@ void main() {
       final t0 = DateTime(2026, 12, 14, 10, 28, 0);
 
       final samples = <SensorSample>[
-        // Persona caminando con teléfono vertical
         SensorSample(
           ax: 0.0,
           ay: 9.8,
@@ -304,7 +298,7 @@ void main() {
           gz: 0.1,
           timestamp: t0,
         ),
-        // Caída libre previa (< 0.45 G)
+        // < 0.45 G
         SensorSample(
           ax: 0.4,
           ay: 1.5,
@@ -314,7 +308,7 @@ void main() {
           gz: 0.8,
           timestamp: t0.add(const Duration(milliseconds: 250)),
         ),
-        // Impacto contra el suelo (~3.4 G) con rotación elevada
+        // ~3.4 G
         SensorSample(
           ax: 20.0,
           ay: 8.0,
@@ -324,7 +318,6 @@ void main() {
           gz: 1.4,
           timestamp: t0.add(const Duration(milliseconds: 450)),
         ),
-        // Teléfono queda horizontal en el suelo (Δθ ≈ 90°) e inmóvil
         for (int i = 1; i <= 6; i++)
           SensorSample(
             ax: 0.2,
@@ -359,7 +352,6 @@ void main() {
 
       final t0 = DateTime(2026, 12, 14, 10, 30, 0);
       final samples = <SensorSample>[
-        // Impacto vehicular de 4.6 G sin lecturas de giroscopio (0 rad/s)
         SensorSample(
           ax: 45.11, // ~4.6 G
           ay: 0.0,
@@ -369,7 +361,6 @@ void main() {
           gz: 0.0,
           timestamp: t0,
         ),
-        // Inmovilidad post-impacto
         for (int i = 1; i <= 6; i++)
           SensorSample(
             ax: 0.1,
@@ -439,7 +430,6 @@ void main() {
         ];
       }
 
-      // 1. Una simulación NO debe activar cooldown para un impacto real inmediato.
       final simResult = engine.evaluateSequence(
         buildCriticalSequence(t0, preSpeed: 10.0, postSpeed: 0.0),
         isSimulated: true,
@@ -447,8 +437,6 @@ void main() {
       expect(simResult, isNotNull);
       expect(simResult!.isSimulated, isTrue);
 
-      // Solo 500 ms después del fin de la simulación (dentro de cooldownDuration=4s),
-      // un impacto real SÍ debe iniciar verificación y completar evaluación.
       final realStart = t0.add(const Duration(milliseconds: 3200));
       CrashAssessment? realResult;
       for (final s in buildCriticalSequence(
@@ -461,10 +449,8 @@ void main() {
       expect(realResult, isNotNull);
       expect(realResult!.isSimulated, isFalse);
       expect(realResult.severity, CrashSeverity.critical);
-      // Además, la velocidad de la simulación previa (10 m/s) NO debe haberse fugado al real.
       expect(realResult.scoreBreakdown!.speedDropPoints, 0.0);
 
-      // 2. Un impacto real SÍ activa cooldown inmediatamente después.
       final afterReal = realResult.timestamp.add(const Duration(seconds: 1));
       engine.processSample(
         SensorSample(
@@ -479,7 +465,6 @@ void main() {
       );
       expect(engine.phase, DetectionPhase.monitoring);
 
-      // 3. reset() limpia tanto cooldown como última velocidad almacenada.
       engine.processSample(
         SensorSample(
           ax: 0,
@@ -494,8 +479,6 @@ void main() {
       );
       engine.reset();
 
-      // Tras reset(), un impacto dentro del cooldown previo SÍ se procesa,
-      // y la velocidad de 12 m/s previa al reset NO debe producir speedDropPoints.
       final postResetStart = afterReal.add(const Duration(milliseconds: 200));
       CrashAssessment? postResetResult;
       for (final s in buildCriticalSequence(
@@ -522,7 +505,6 @@ void main() {
       );
       final t0 = DateTime(2026, 12, 14, 11, 0, 0);
 
-      // Velocidad registrada hace 15 s (excede TTL de 10 s).
       engine.processSample(
         SensorSample(
           ax: 0,
@@ -550,7 +532,6 @@ void main() {
       );
       expect(engine.phase, DetectionPhase.verifyingPostImpact);
 
-      // Solo 1 muestra post-impacto al final de la ventana (< minPostImpactSamples=3).
       final sparseAssessment = engine.processSample(
         SensorSample(
           ax: 0,
@@ -572,7 +553,6 @@ void main() {
         sparseAssessment.severityScore,
       );
 
-      // Retroceso de reloj durante verificación reinicia limpiamente a monitoring.
       engine.reset();
       final t2 = DateTime(2026, 12, 14, 11, 5, 0);
       engine.processSample(
@@ -652,7 +632,6 @@ void main() {
         expect(result.scoreBreakdown!.speedDropPoints, greaterThan(0.0));
         expect(result.scoreBreakdown!.orientationChangeDeg, greaterThan(70.0));
 
-        // Secuencia moderada equivalente a MonitorController.simulateModerateFall
         final moderateTarget =
             profile.gThreshold * 1.05 * SensorSample.standardGravity;
         final moderateResult = engine.evaluateSequence(<SensorSample>[
@@ -684,7 +663,6 @@ void main() {
           moderateResult.severityScore,
         );
 
-        // Secuencia falso positivo equivalente a MonitorController.simulatePocketFalsePositive
         final fpTarget =
             profile.gThreshold * 1.15 * SensorSample.standardGravity;
         final fpResult = engine.evaluateSequence(<SensorSample>[

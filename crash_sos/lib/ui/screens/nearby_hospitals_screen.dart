@@ -17,7 +17,6 @@ class NearbyHospitalsScreen extends StatelessWidget {
 
     return Column(
       children: [
-        // Encabezado con ubicación actual y botón actualizar
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Card(
@@ -51,7 +50,6 @@ class NearbyHospitalsScreen extends StatelessWidget {
             ),
           ),
         ),
-        // Filtros por tipo (solo visibles cuando hay centros cargados)
         if (ctrl.state == NearbyLoadState.loaded &&
             ctrl.allFacilities.isNotEmpty) ...[
           SingleChildScrollView(

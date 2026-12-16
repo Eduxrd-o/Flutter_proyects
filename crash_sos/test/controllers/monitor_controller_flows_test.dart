@@ -268,8 +268,6 @@ void main() {
         IncidentOutcome.dispatched,
       );
 
-      // Segundo canal (llamada) y tercer canal (SMS) en la misma sesión SOS:
-      // ejecutan el canal pero NO duplican el registro en el historial.
       final callErr = await setup.monitor.dispatchCallNow();
       expect(callErr, isNull);
       expect(setup.monitor.hasDispatchError, isFalse);

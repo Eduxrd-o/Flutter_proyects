@@ -117,7 +117,6 @@ void main() {
 
       expect(controller.incidents, hasLength(AppConfig.maxHistoryItems));
       expect(storage.stored, hasLength(AppConfig.maxHistoryItems));
-      // LIFO: el más reciente queda primero y los 8 más antiguos se descartan.
       expect(controller.incidents.first.id, 'inc-58');
       expect(controller.incidents.last.id, 'inc-9');
       expect(controller.incidents.any((item) => item.id == 'inc-1'), isFalse);

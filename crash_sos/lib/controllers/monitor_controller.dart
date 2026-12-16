@@ -83,7 +83,6 @@ class MonitorController extends ChangeNotifier {
   double _currentAngularVelocity = 0.0;
   DateTime _lastUiSampleUpdate = DateTime.fromMillisecondsSinceEpoch(0);
 
-  // Estado de alerta activa (cuenta regresiva / despacho SOS).
   int _alertSessionId = 0;
   int _incidentIdSequence = 0;
   bool _hasActiveAlert = false;
@@ -101,7 +100,6 @@ class MonitorController extends ChangeNotifier {
   String? _dispatchStatusMessage;
   bool _hasDispatchError = false;
 
-  // Estado de advertencias moderadas o falsos positivos filtrados.
   CrashAssessment? _pendingModerateWarning;
   String? _lastStatusFeedback;
 
@@ -283,7 +281,7 @@ class MonitorController extends ChangeNotifier {
     try {
       await sub.cancel().timeout(const Duration(seconds: 2), onTimeout: () {});
     } catch (_) {
-      // Evita que un stream nativo lento o fallido congele la transición del escudo.
+      // Ignora fallos de cancelación en canales nativos.
     }
   }
 
@@ -314,7 +312,7 @@ class MonitorController extends ChangeNotifier {
           monitorSessionId != _monitorSessionId) {
         return;
       }
-      // No detiene el escudo inercial; informa de forma no bloqueante.
+      // El monitoreo inercial continúa sin GPS.
       _locationPrecheckFailure = e;
       _lastStatusFeedback = 'Escudo inercial activo sin GPS: ${e.message}';
       _safeNotify();
@@ -378,7 +376,7 @@ class MonitorController extends ChangeNotifier {
         unawaited(sub.cancel());
       }
     } catch (_) {
-      // No interrumpe el escudo inercial si falla el flujo de velocidad GPS.
+      // El monitoreo inercial continúa sin velocidad GPS.
     }
   }
 
@@ -456,7 +454,7 @@ class MonitorController extends ChangeNotifier {
       }
     }
 
-    // Limita el refresco de UI a ~10 Hz para ahorrar batería.
+    // Limita el refresco de UI a ~10 Hz.
     final now = DateTime.now();
     if (now.difference(_lastUiSampleUpdate).inMilliseconds >= 100) {
       _lastUiSampleUpdate = now;
@@ -515,7 +513,6 @@ class MonitorController extends ChangeNotifier {
     _startAlertFlow(assessment: warning);
   }
 
-  /// Activa el flujo SOS manualmente desde el botón de pánico.
   void triggerManualSos() {
     final manualAssessment = CrashAssessment(
       severityScore: 100,
@@ -530,8 +527,6 @@ class MonitorController extends ChangeNotifier {
     );
     _startAlertFlow(assessment: manualAssessment);
   }
-
-  // --- Simulador de Laboratorio (inyecta muestras reales al CrashDetectionEngine) ---
 
   void simulateCriticalImpact() {
     final t0 = DateTime.now();
@@ -613,7 +608,7 @@ class MonitorController extends ChangeNotifier {
         gz: 1.0,
         timestamp: t0,
       ),
-      // El usuario sigue caminando/moviéndose con normalidad tras guardar el celular.
+      // Movimiento continuo post-impacto.
       for (int i = 1; i <= 6; i++)
         SensorSample(
           ax: i.isEven ? 6.5 : -5.5,
@@ -637,8 +632,6 @@ class MonitorController extends ChangeNotifier {
       _handleAssessment(assessment);
     }
   }
-
-  // --- Flujo de cuenta regresiva y despacho SOS ---
 
   void _startAlertFlow({CrashAssessment? assessment}) {
     _countdownTimer?.cancel();
@@ -845,7 +838,7 @@ class MonitorController extends ChangeNotifier {
       return;
     }
 
-    // Sin contacto configurado: alinea con la UI abriendo marcador asistido (ACTION_DIAL).
+    // Sin contacto configurado: abre marcador asistido (ACTION_DIAL).
     final decision = _dispatchGuard.evaluate(
       targetPhone: AppConfig.defaultEmergencyNumber,
       source: source,

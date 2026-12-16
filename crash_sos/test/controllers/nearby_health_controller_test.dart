@@ -168,7 +168,6 @@ void main() {
 
         controller.setFilter(null);
         expect(controller.filteredFacilities, hasLength(3));
-        // Cambiar filtros locales nunca debe re-invocar la API.
         expect(healthApi.calls, 1);
       },
     );
@@ -205,7 +204,6 @@ void main() {
       final clinicNoPhone = _sampleFacilities[1];
       final doctorNullPhone = _sampleFacilities[2];
 
-      // Sin teléfono (vacío o null) devuelve mensaje amigable sin invocar dispatch.
       expect(
         await controller.callFacility(clinicNoPhone),
         'Este centro no tiene teléfono registrado en OpenStreetMap.',
@@ -216,14 +214,12 @@ void main() {
       );
       expect(dispatch.calledPhones, isEmpty);
 
-      // Llamada y navegación exitosas devuelven null.
       expect(await controller.callFacility(hospital), isNull);
       expect(dispatch.calledPhones, ['+593 2 399 8000']);
 
       expect(await controller.openDirections(hospital), isNull);
       expect(dispatch.directionTargets, [(-0.181, -78.468)]);
 
-      // DispatchFailure se transforma en String amigable para la UI.
       dispatch.failureToThrow = const DispatchFailure(
         'No se pudo abrir la app externa.',
       );
@@ -261,7 +257,6 @@ void main() {
         expect(controller.failure, same(expected));
       }
 
-      // TimeoutFailure proveniente de la API de centros de salud.
       location.failureToThrow = null;
       healthApi.failureToThrow = const TimeoutFailure();
       await controller.refresh();

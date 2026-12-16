@@ -30,9 +30,9 @@ class DeviceAlertFeedbackService implements AlertFeedbackService {
     try {
       await _channel.invokeMethod<void>('stopAlarm');
     } on MissingPluginException {
-      // Sin canal nativo disponible (Web, Desktop o entorno de tests).
+      // Canal nativo no disponible fuera de Android.
     } on PlatformException {
-      // Fallback silencioso para no interrumpir el flujo SOS.
+      // No interrumpir flujo SOS.
     }
   }
 
@@ -43,18 +43,16 @@ class DeviceAlertFeedbackService implements AlertFeedbackService {
         'enabled': enabled,
       });
     } on MissingPluginException {
-      // Sin canal nativo disponible (Web, Desktop o entorno de tests).
+      // Canal nativo no disponible fuera de Android.
     } on PlatformException {
-      // Fallback silencioso para no interrumpir el flujo SOS.
+      // No interrumpir flujo SOS.
     }
   }
 
   Future<void> _safeHapticFallback() async {
     try {
       await HapticFeedback.heavyImpact();
-    } catch (_) {
-      // Evita fallos en plataformas sin motor háptico.
-    }
+    } catch (_) {}
   }
 }
 

@@ -289,7 +289,6 @@ void main() {
         expect(find.text('MODO SIMULACRO SEGURO'), findsOneWidget);
         expect(find.text('10s'), findsOneWidget);
 
-        // Avanza la cuenta regresiva completa hasta 0 s.
         for (int i = 0; i < 10; i++) {
           await tester.pump(const Duration(seconds: 1));
         }
@@ -305,12 +304,10 @@ void main() {
           find.textContaining('se bloqueó el intento de llamada al 911'),
           findsOneWidget,
         );
-        // Guardrail: ningún canal externo real fue invocado.
         expect(dispatchSpy.placedCalls, isEmpty);
         expect(dispatchSpy.sentSms, isEmpty);
         expect(dispatchSpy.sentWhatsApp, isEmpty);
 
-        // Cierra la pantalla de alerta expirada y verifica el registro en Historial.
         final closeBtn = find.text('Cerrar pantalla de alerta');
         await tester.ensureVisible(closeBtn);
         await tester.tap(closeBtn);
@@ -347,7 +344,6 @@ void main() {
         expect(find.byType(SnackBar), findsOneWidget);
         expect(find.text('ALERTA CRASH SOS'), findsNothing);
 
-        // Descarta la advertencia moderada.
         await tester.tap(find.text('Estoy bien'));
         await tester.pumpAndSettle();
 
@@ -360,7 +356,6 @@ void main() {
           findsOneWidget,
         );
 
-        // Repite simulación moderada y escala a SOS.
         await _tapSimulatorButton(
           tester,
           'Simular caída moderada (verificación)',
@@ -379,7 +374,6 @@ void main() {
         expect(find.text('ALERTA CRASH SOS'), findsOneWidget);
         expect(find.text('MODO SIMULACRO SEGURO'), findsOneWidget);
 
-        // Cancela la alerta para cerrar el timer limpio.
         await tester.tap(find.text('ESTOY BIEN — CANCELAR ALERTA'));
         await tester.pumpAndSettle();
         expect(find.text('ALERTA CRASH SOS'), findsNothing);
@@ -429,7 +423,6 @@ void main() {
         expect(find.byIcon(Icons.wifi_off_rounded), findsOneWidget);
         expect(find.text('Reintentar'), findsOneWidget);
 
-        // Restablece el servicio y reintenta desde la UI.
         healthApi.failureToThrow = null;
         await tester.tap(find.text('Reintentar'));
         await tester.pumpAndSettle();
@@ -558,7 +551,6 @@ void main() {
         await tester.tap(find.text('Activar escudo'));
         await tester.pumpAndSettle();
 
-        // El escudo inercial queda activo y muestra el popup de aviso GPS una sola vez.
         expect(find.text('Pausar escudo'), findsOneWidget);
         expect(find.byType(AlertDialog), findsOneWidget);
         expect(find.text('Ubicación desactivada'), findsOneWidget);
@@ -574,7 +566,6 @@ void main() {
         await tester.tap(find.text('Continuar solo con sensores'));
         await tester.pumpAndSettle();
 
-        // No debe reabrirse el diálogo en bucle tras descartarlo.
         expect(find.byType(AlertDialog), findsNothing);
         expect(find.text('Pausar escudo'), findsOneWidget);
       },
@@ -679,13 +670,11 @@ void main() {
         expect(find.text('Hospital San Ignacio'), findsOneWidget);
         expect(find.text('Clínica del Norte'), findsOneWidget);
 
-        // Filtra por Clínica.
         await tester.tap(find.widgetWithText(FilterChip, 'Clínica'));
         await tester.pumpAndSettle();
         expect(find.text('Clínica del Norte'), findsOneWidget);
         expect(find.text('Hospital San Ignacio'), findsNothing);
 
-        // Filtra por Centro Médico (sin resultados -> ofrece "Mostrar todos").
         await tester.tap(find.widgetWithText(FilterChip, 'Centro Médico'));
         await tester.pumpAndSettle();
         expect(find.text('Sin resultados para este filtro'), findsOneWidget);
@@ -720,7 +709,6 @@ void main() {
         await tester.tap(find.text('Perfil'));
         await tester.pumpAndSettle();
 
-        // Rechaza contacto con número duplicado.
         await tester.tap(find.text('Agregar'));
         await tester.pumpAndSettle();
 
@@ -744,7 +732,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(storage.currentProfile.contacts.length, 1);
 
-        // Intenta guardar ficha médica con nombre vacío -> valida formulario.
         final saveBtn = find.text('Guardar ficha segura');
         await tester.drag(find.byType(ListView).first, const Offset(0, -450));
         await tester.pumpAndSettle();
@@ -754,7 +741,6 @@ void main() {
 
         expect(find.text('Tu nombre es obligatorio.'), findsOneWidget);
 
-        // Completa ficha médica válida y guarda.
         await tester.drag(find.byType(ListView).first, const Offset(0, 350));
         await tester.pumpAndSettle();
         final nameField = find.widgetWithText(
@@ -823,7 +809,6 @@ void main() {
         expect(find.text('1 evento(s) registrados'), findsOneWidget);
         expect(find.text('Alerta enviada'), findsOneWidget);
 
-        // Abre el bottom sheet de detalle del incidente.
         await tester.tap(find.text('Alerta enviada'));
         await tester.pumpAndSettle();
 
@@ -836,12 +821,10 @@ void main() {
           findsWidgets,
         );
 
-        // Cierra el bottom sheet.
         Navigator.of(tester.element(find.text('Detalle del Incidente'))).pop();
         await tester.pumpAndSettle();
         expect(find.text('Detalle del Incidente'), findsNothing);
 
-        // Limpia el historial tras confirmar en el diálogo.
         await tester.tap(find.text('Limpiar'));
         await tester.pumpAndSettle();
 
@@ -945,14 +928,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Confirma que el escalado de texto 1.3x está activo en el árbol.
         expect(
           MediaQuery.textScalerOf(tester.element(find.text('Monitor')))
               .scale(10),
           closeTo(const TextScaler.linear(1.3).scale(10), 0.001),
         );
 
-        // 1. MonitorScreen (incluye escudo activo + simulador expandido + tarjeta moderada).
         await tester.tap(find.text('Activar escudo'));
         await tester.pumpAndSettle();
         await _tapSimulatorButton(
@@ -962,7 +943,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        // 2. SosCountdownScreen (incluye Tarjeta Médica ICE, contexto y vista previa).
         final pedirSosBtn = find.text('Pedir SOS');
         await tester.scrollUntilVisible(
           pedirSosBtn,
@@ -998,7 +978,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        // 3. NearbyHospitalsScreen.
         await tester.tap(find.text('Hospitales'));
         await tester.pumpAndSettle();
         expect(
@@ -1007,7 +986,6 @@ void main() {
         );
         expect(tester.takeException(), isNull);
 
-        // 4. HistoryScreen + bottom sheet de detalle.
         await tester.tap(find.text('Historial'));
         await tester.pumpAndSettle();
         final dispatchedCard = find.text('Alerta enviada');
@@ -1029,7 +1007,6 @@ void main() {
         Navigator.of(tester.element(find.text('Detalle del Incidente'))).pop();
         await tester.pumpAndSettle();
 
-        // 5. ProfileScreen (incluye scroll completo hasta el botón guardar).
         await tester.tap(find.text('Perfil'));
         await tester.pumpAndSettle();
         final saveProfileBtn = find.text('Guardar ficha segura');

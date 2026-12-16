@@ -17,9 +17,7 @@ abstract class NearbyHealthApiService {
   });
 }
 
-/// Consulta centros de salud (hospitales, clínicas, consultorios) en OpenStreetMap
-/// mediante Overpass API con conmutación automática a servidor espejo y
-/// respaldo por búsqueda de Nominatim si los servidores de Overpass están ocupados.
+/// Consulta centros de salud vía Overpass (primario + mirror) con respaldo Nominatim.
 class OverpassNearbyHealthService implements NearbyHealthApiService {
   OverpassNearbyHealthService({
     http.Client? client,
@@ -173,7 +171,6 @@ out center qt 80;
       }
     }
 
-    // Respaldo automático con Nominatim Search si todos los mirrors de Overpass fallan o expiran.
     final nominatimFacilities = await _searchWithNominatimFallback(
       latitude: latitude,
       longitude: longitude,

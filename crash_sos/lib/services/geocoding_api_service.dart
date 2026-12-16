@@ -13,7 +13,6 @@ abstract class GeocodingApiService {
   });
 }
 
-/// Consume OpenStreetMap Nominatim para traducir coordenadas GPS a una dirección legible.
 class NominatimGeocodingService implements GeocodingApiService {
   NominatimGeocodingService({
     http.Client? client,

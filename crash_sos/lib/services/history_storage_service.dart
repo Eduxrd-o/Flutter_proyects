@@ -12,8 +12,6 @@ abstract class HistoryStorageService {
   Future<void> clearIncidents();
 }
 
-/// Almacena el historial de incidentes (incluyendo coordenadas GPS y direcciones)
-/// cifrado mediante el almacenamiento seguro del sistema operativo.
 class SecureHistoryStorage implements HistoryStorageService {
   SecureHistoryStorage({FlutterSecureStorage? storage})
     : _storage =

@@ -278,7 +278,6 @@ void main() {
 
         expect(controller.allFacilities.single.name, 'Hospital Nuevo');
 
-        // Respuesta tardía del primer refresh NO debe sobrescribir la segunda.
         firstHealthCompleter.complete(const [
           HealthFacility(
             id: 'old',
@@ -363,7 +362,6 @@ void main() {
 
       final loadFuture = controller.load();
 
-      // Dos guardados concurrentes distintos se serializan sin pisarse entre sí.
       final f1 = controller.updateMedicalProfile(
         fullName: 'Ana Pérez',
         bloodType: 'O+',
@@ -377,7 +375,6 @@ void main() {
       final results = await Future.wait([f1, f2]);
       expect(results, [true, true]);
 
-      // Ahora termina load() tardío con datos antiguos: NO debe sobrescribir.
       loadCompleter.complete(
         const EmergencyProfile(
           fullName: 'Nombre Viejo',
@@ -394,7 +391,6 @@ void main() {
     });
 
     test('EmergencyProfile JSON round-trip & backward compatibility and MonitorController sync', () async {
-      // Retrocompatibilidad: JSON sin preferredSensitivity usa SensitivityProfile.car.
       final legacy = EmergencyProfile.fromJson(const {
         'fullName': 'Carlos',
         'countdownSeconds': 15,
@@ -408,7 +404,6 @@ void main() {
       );
       expect(roundTripped.preferredSensitivity, SensitivityProfile.bikeMoto);
 
-      // Sincronización entre MonitorController y ProfileController al reiniciar.
       final sharedStorage = _ControlledProfileStorage();
       final profileCtrl1 = ProfileController(storage: sharedStorage);
       await profileCtrl1.load();
@@ -438,7 +433,6 @@ void main() {
         SensitivityProfile.personalFall,
       );
 
-      // Simula reinicio con un nuevo ProfileController + MonitorController.
       final profileCtrl2 = ProfileController(storage: sharedStorage);
       final monitor2 = MonitorController(
         sensorService: _NoOpSensorService(),

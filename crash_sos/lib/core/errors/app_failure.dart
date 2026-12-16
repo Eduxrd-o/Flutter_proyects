@@ -1,5 +1,3 @@
-/// Jerarquía de errores de dominio/aplicación para mostrar mensajes claros
-/// y accionables al usuario sin filtrar detalles internos ni excepciones crudas.
 sealed class AppFailure implements Exception {
   const AppFailure(this.message, {this.canRetry = true});
 

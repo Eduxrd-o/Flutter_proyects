@@ -9,8 +9,6 @@ abstract class SecureStorageService {
   Future<void> saveProfile(EmergencyProfile profile);
 }
 
-/// Protege datos personales y médicos (nombre, sangre, alergias y contactos SOS)
-/// mediante cifrado del sistema operativo (Android Keystore / EncryptedSharedPreferences).
 class FlutterSecureProfileStorage implements SecureStorageService {
   FlutterSecureProfileStorage({FlutterSecureStorage? storage})
     : _storage =

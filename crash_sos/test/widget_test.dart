@@ -194,7 +194,6 @@ void main() {
       await tester.pumpWidget(buildTestApp(alertFeedbackService: feedbackSpy));
       await tester.pumpAndSettle();
 
-      // Desplaza la vista principal para dejar visible el panel de simulador.
       await tester.drag(find.byType(ListView).first, const Offset(0, -400));
       await tester.pumpAndSettle();
 
@@ -203,7 +202,6 @@ void main() {
       await tester.tap(simTile);
       await tester.pumpAndSettle();
 
-      // Dispara impacto crítico simulado asegurando visibilidad fuera de la barra inferior.
       await tester.drag(find.byType(ListView).first, const Offset(0, -350));
       await tester.pumpAndSettle();
       final criticalBtn = find.text('Simular impacto crítico (dispara SOS)');
@@ -212,21 +210,17 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      // Debe abrir la pantalla de cuenta regresiva SOS en modo simulacro seguro
-      // y activar alarma/pantalla encendida.
       expect(find.text('ALERTA CRASH SOS'), findsOneWidget);
       expect(find.text('MODO SIMULACRO SEGURO'), findsOneWidget);
       expect(find.text('ESTOY BIEN — CANCELAR ALERTA'), findsOneWidget);
       expect(feedbackSpy.pulseCount, greaterThanOrEqualTo(1));
       expect(feedbackSpy.keepScreenOnCalls, contains(true));
 
-      // Cancela la alerta.
       await tester.tap(find.text('ESTOY BIEN — CANCELAR ALERTA'));
       await tester.pumpAndSettle();
       expect(feedbackSpy.stopCount, greaterThanOrEqualTo(1));
       expect(feedbackSpy.keepScreenOnCalls.last, isFalse);
 
-      // Navega a Historial y verifica que se registró como cancelada.
       await tester.tap(find.text('Historial'));
       await tester.pumpAndSettle();
       expect(find.text('Cancelada por usuario'), findsOneWidget);
@@ -275,7 +269,6 @@ void main() {
       await tester.tap(find.text('Agregar'));
       await tester.pumpAndSettle();
 
-      // Intenta guardar con teléfono inválido.
       final dialogFields = find.descendant(
         of: find.byType(AlertDialog),
         matching: find.byType(TextFormField),
@@ -288,18 +281,15 @@ void main() {
 
       expect(find.textContaining('Ingresa un teléfono válido'), findsOneWidget);
 
-      // Corrige con teléfono válido y guarda.
       await tester.enterText(dialogFields.at(2), '+573001112233');
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
 
       expect(find.text('Laura Mendoza'), findsOneWidget);
       expect(find.text('Principal'), findsOneWidget);
-      // Verifica enmascaramiento de PII en pantalla.
       expect(find.textContaining('2233'), findsOneWidget);
       expect(find.textContaining('+573001112233'), findsNothing);
 
-      // Pide confirmación antes de eliminar y muestra SnackBar al confirmar.
       await tester.tap(find.byTooltip('Eliminar contacto'));
       await tester.pumpAndSettle();
       expect(find.text('Eliminar contacto'), findsOneWidget);
@@ -359,12 +349,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Activa escudo y verifica badge discreto en AppBar.
       await tester.tap(find.text('Activar escudo'));
       await tester.pumpAndSettle();
       expect(find.text('Escudo activo'), findsOneWidget);
 
-      // Escribe texto temporal en Perfil sin guardar para confirmar que no se desmonta.
       await tester.tap(find.text('Perfil'));
       await tester.pumpAndSettle();
       final allergiesField = find.widgetWithText(
@@ -374,7 +362,6 @@ void main() {
       await tester.enterText(allergiesField, 'Penicilina y látex');
       await tester.pumpAndSettle();
 
-      // Regresa a Monitor y dispara SOS manual para verificar superposición y Tarjeta ICE.
       await tester.tap(find.text('Monitor'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('SOS'));
@@ -392,7 +379,6 @@ void main() {
       expect(copiedText, contains('ALERTA SOS - Carlos Ramírez'));
       expect(find.text('Mensaje SOS copiado al portapapeles.'), findsOneWidget);
 
-      // Cancela alerta y confirma que el formulario en Perfil conservó su estado.
       final cancelBtn = find.text('ESTOY BIEN — CANCELAR ALERTA');
       await tester.ensureVisible(cancelBtn);
       await tester.tap(cancelBtn);

@@ -305,7 +305,6 @@ class _MonitorScreenState extends State<MonitorScreen> {
           ),
         ],
         const SizedBox(height: 8),
-        // Tarjeta principal de escudo SOS
         Card(
           child: Padding(
             padding: const EdgeInsets.all(18),
@@ -418,7 +417,6 @@ class _MonitorScreenState extends State<MonitorScreen> {
           isVerifying: monitor.isVerifyingPostImpact,
         ),
         const SizedBox(height: 12),
-        // Selector de sensibilidad
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -476,7 +474,6 @@ class _MonitorScreenState extends State<MonitorScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        // Panel de simulación controlada para laboratorio / sustentación
         Card(
           child: ExpansionTile(
             leading: const Icon(

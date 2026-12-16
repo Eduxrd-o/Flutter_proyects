@@ -128,7 +128,6 @@ class SosCountdownScreen extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 14),
-                    // Contador circular
                     Semantics(
                       liveRegion: true,
                       label: expired
@@ -265,7 +264,6 @@ class SosCountdownScreen extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 14),
-                    // Botón gigante de cancelación visible sin scroll para evitar falsos positivos
                     if (!expired)
                       FilledButton.icon(
                         style: FilledButton.styleFrom(
@@ -300,10 +298,8 @@ class SosCountdownScreen extends StatelessWidget {
                         label: const Text('Cerrar pantalla de alerta'),
                       ),
                     const SizedBox(height: 12),
-                    // Tarjeta Médica ICE compacta para socorristas
                     _IceMedicalCard(profile: profile),
                     const SizedBox(height: 12),
-                    // Contexto de ubicación y hospital cercano
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -443,7 +439,6 @@ class SosCountdownScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    // Vista previa colapsable del mensaje SOS + botón copiar
                     _SosMessagePreviewCard(
                       message: sosMessage,
                       onCopy: () async {

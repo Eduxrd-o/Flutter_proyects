@@ -56,7 +56,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        // Aviso de privacidad y cifrado
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -112,7 +111,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
         const SizedBox(height: 14),
-        // Sección contactos de emergencia
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -214,7 +212,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        // Sección ficha médica y cuenta regresiva
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),

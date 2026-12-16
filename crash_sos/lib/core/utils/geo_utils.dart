@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-/// Utilidades geodésicas puras para cálculo de distancias y validación GPS.
 class GeoUtils {
   const GeoUtils._();
 
@@ -13,7 +12,7 @@ class GeoUtils {
     return lat >= -90.0 && lat <= 90.0 && lon >= -180.0 && lon <= 180.0;
   }
 
-  /// Calcula la distancia en metros entre dos coordenadas usando Haversine.
+  /// Distancia en metros mediante fórmula de Haversine.
   static double haversineMeters({
     required double startLat,
     required double startLon,
@@ -33,7 +32,6 @@ class GeoUtils {
     return _earthRadiusMeters * c;
   }
 
-  /// Calcula la distancia en kilómetros entre dos coordenadas usando Haversine.
   static double distanceKm({
     required double startLat,
     required double startLon,

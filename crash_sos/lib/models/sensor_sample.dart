@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-/// Lectura inmutable del acelerómetro (m/s^2) y giroscopio (rad/s).
+/// Acelerómetro (m/s^2) y giroscopio (rad/s).
 class SensorSample {
   const SensorSample({
     required this.ax,
@@ -24,12 +24,9 @@ class SensorSample {
   final DateTime timestamp;
   final double? speedMetersPerSecond;
 
-  /// Magnitud total de aceleración en m/s^2.
   double get accelerationMagnitude => math.sqrt(ax * ax + ay * ay + az * az);
 
-  /// Magnitud expresada en fuerzas G (1.0 G = reposo bajo gravedad terrestre).
   double get gForce => accelerationMagnitude / standardGravity;
 
-  /// Magnitud de velocidad angular en rad/s.
   double get angularVelocity => math.sqrt(gx * gx + gy * gy + gz * gz);
 }

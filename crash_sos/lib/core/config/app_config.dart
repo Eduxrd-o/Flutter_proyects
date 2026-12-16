@@ -1,6 +1,4 @@
-/// Configuración centralizada de endpoints y parámetros operativos.
-/// Permite sobreescribir valores en tiempo de compilación con `--dart-define`
-/// sin exponer credenciales ni secretos en el código fuente.
+/// Endpoints y parámetros operativos sobreescribibles con `--dart-define`.
 class AppConfig {
   const AppConfig._();
 

@@ -1,4 +1,3 @@
-/// Validadores puros para formularios de perfil médico y contactos SOS.
 class Validators {
   const Validators._();
 
@@ -21,7 +20,6 @@ class Validators {
     'AB-',
   ];
 
-  /// Elimina saltos de línea y colapsa espacios repetidos en una sola línea.
   static String sanitizeSingleLine(String value) {
     return value
         .replaceAll(RegExp(r'[\r\n]+'), ' ')
@@ -120,7 +118,6 @@ class Validators {
     return hasPlus ? '+$digits' : digits;
   }
 
-  /// Enmascara un número telefónico para evitar exposición de PII en logs/UI.
   static String maskPhone(String phone) {
     final normalized = normalizePhone(phone);
     if (normalized.length <= 4) return '****';

@@ -6,9 +6,7 @@ import 'package:crash_sos/models/sensor_sample.dart';
 
 enum DetectionPhase { monitoring, verifyingPostImpact }
 
-/// Regla de negocio propia: Motor multi-sensor de detección y clasificación
-/// de impactos con pre-buffer de caída/postura, ventana post-impacto
-/// anti-falsos positivos y reponderación adaptativa sin giroscopio.
+/// Motor multi-sensor de detección de impactos con verificación post-impacto.
 class CrashDetectionEngine {
   CrashDetectionEngine({
     this._profile = SensitivityProfile.bikeMoto,
@@ -74,9 +72,7 @@ class CrashDetectionEngine {
     _lastAssessmentTimestamp = null;
   }
 
-  /// Procesa una muestra de sensores en tiempo real.
-  /// Retorna un [CrashAssessment] cuando concluye la ventana de verificación
-  /// post-impacto; de lo contrario retorna `null`.
+  /// Retorna un [CrashAssessment] al cerrar la ventana post-impacto, o `null`.
   CrashAssessment? processSample(
     SensorSample sample, {
     bool isSimulated = false,
@@ -86,7 +82,7 @@ class CrashDetectionEngine {
     }
 
     if (_phase == DetectionPhase.monitoring) {
-      // Si el reloj retrocedió, limpia marcas temporales inconsistentes.
+      // Descarta marcas temporales si el reloj retrocedió.
       if (_lastAssessmentTimestamp != null &&
           sample.timestamp.isBefore(_lastAssessmentTimestamp!)) {
         _lastAssessmentTimestamp = null;
@@ -137,7 +133,6 @@ class CrashDetectionEngine {
         return null;
       }
 
-      // Almacena velocidad y ventana circular pre-impacto solo en monitoreo normal.
       final speed = sample.speedMetersPerSecond;
       if (speed != null && speed >= 0.0) {
         _lastSpeed = speed;
@@ -147,7 +142,6 @@ class CrashDetectionEngine {
       return null;
     }
 
-    // Fase 2: Verificación post-impacto.
     final impactTime = _impactTimestamp;
     if (impactTime == null) {
       _resetVerificationState();
@@ -159,7 +153,7 @@ class CrashDetectionEngine {
         ? _postImpactSamples.last.timestamp
         : impactTime;
 
-    // Si el reloj retrocede o el intervalo supera el máximo razonable, reinicia limpiamente.
+    // Reinicia ante retroceso de reloj o brecha excesiva.
     if (elapsed.isNegative ||
         sample.timestamp.isBefore(lastTimestamp) ||
         elapsed > maxVerificationSpan) {
@@ -193,7 +187,6 @@ class CrashDetectionEngine {
     return assessment;
   }
 
-  /// Evalúa una secuencia completa de muestras (útil para simulaciones y pruebas).
   CrashAssessment? evaluateSequence(
     List<SensorSample> samples, {
     bool isSimulated = false,
@@ -254,8 +247,7 @@ class CrashDetectionEngine {
   }) {
     final impactTime = _impactTimestamp ?? now;
 
-    // Selecciona las muestras posteriores al choque inicial para analizar
-    // si hubo inmovilidad anómala o si el usuario continuó moviéndose con normalidad.
+    // Excluye el transitorio inicial del choque (shockSettleDuration).
     final settledSamples = _postImpactSamples
         .where((s) => s.timestamp.difference(impactTime) >= shockSettleDuration)
         .toList();
@@ -344,8 +336,7 @@ class CrashDetectionEngine {
       final double freeFallPts = freeFallDetected ? 8.0 : 0.0;
       posturePoints = (anglePts + freeFallPts).clamp(0.0, 14.0);
     } else {
-      // Sin giroscopio: redistribuye el peso de rotación hacia impacto,
-      // inmovilidad, cambio de postura y frenado GPS.
+      // Sin giroscopio: repondera los factores restantes.
       impactPoints = ((gRatio - 0.35) * 48.0).clamp(0.0, 58.0);
       rotationPoints = 0.0;
       stillnessPoints = postImpactStillness
@@ -440,8 +431,7 @@ class CrashDetectionEngine {
       return const _OrientationResult(hasReference: false, angleDeg: 0.0);
     }
 
-    // Prioriza muestras cercanas a 1 G para estimar la gravedad previa sin
-    // sesgo por la fase de caída libre.
+    // Filtra muestras ~1 G para estimar gravedad previa sin sesgo de caída libre.
     List<SensorSample> gravityPre = preSamples
         .where((s) => s.gForce >= 0.55 && s.gForce <= 1.6)
         .toList(growable: false);
