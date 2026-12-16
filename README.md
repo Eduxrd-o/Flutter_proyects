@@ -10,7 +10,7 @@ Cada carpeta corresponde a un proyecto independiente con su propio `README.md` d
 
 | #   | Proyecto                                         | Descripción                                                                          | Novedad                                                |
 | --- | ------------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| 6   | [`Crash SOS`](./crash_sos/)                      | Base inicial de aplicativo móvil multi-sensor para detección de impactos y SOS.      | Flutter, Sensores, SOS (propuesta base)                |
+| 6   | [`Crash SOS`](./crash_sos/)                      | Aplicativo móvil multi-sensor de detección de impactos, cuenta regresiva SOS, ficha ICE y hospitales OSM. | sensors_plus, geolocator, MethodChannel, OSM, Keystore |
 | 5   | [`GraviPulse`](./gravipulse/)   | Videojuego móvil multi-sensor de física 2D con 6 etapas y modo Rotación Infinita.    | sensors_plus, CustomPainter, Física 2D, SharedPrefs    |
 | 4   | [`Namer App`](./namer_app/)                      | Generador de combinaciones de palabras en español con lista de favoritos adaptable.  | Provider, ChangeNotifier, NavigationRail               |
 | 3   | [`Rolodex`](./rolodex/)                          | Agenda de contactos estilo iOS con grupos, índice alfabético y vista responsiva.     | Cupertino UI, LayoutBuilder, Slivers                   |
