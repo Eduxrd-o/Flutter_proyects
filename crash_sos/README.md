@@ -6,7 +6,7 @@ Aplicación móvil multi-sensor en **Flutter y Dart** para detectar impactos, co
 
 | Entregable | Estado / Enlace |
 | --- | --- |
-| **APK Release (Android)** | [`app-release.apk`](./app-release.apk) (51.1 MB) · [GitHub Releases](https://github.com/Eduxrd-o/Flutter_proyects/releases) |
+| **APK Release (Android)** | [`app-release.apk`](./app-release.apk) (51.1 MB) · [GitHub Release (`crash-sos-v1.0.0`)](https://github.com/Eduxrd-o/Flutter_proyects/releases/tag/crash-sos-v1.0.0) |
 | **Video Demostrativo (3–5 min)** | Pendiente de enlace YouTube (3–5 min) |
 | **Repositorio Compartido** | [`Eduxrd-o/Flutter_proyects` (`crash_sos/`)](https://github.com/Eduxrd-o/Flutter_proyects) — acceso a `jzaldumbide@gmail.com` |
 | **Integración en Monorepo** | [`NW08/Apps_GR1` (`src/Semana_11/Clase_21/`)](https://github.com/NW08/Apps_GR1) (`git subtree` en `src/Semana_11/Clase_20/FT_projects/crash_sos/`) |
@@ -311,7 +311,7 @@ flutter build apk --release
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-APK compilado (`51.1 MB`) disponible en [`app-release.apk`](./app-release.apk) y [GitHub Releases](https://github.com/Eduxrd-o/Flutter_proyects/releases) (`adb install -r app-release.apk`).
+APK compilado (`51.1 MB`) disponible en [`app-release.apk`](./app-release.apk) y [GitHub Release (`crash-sos-v1.0.0`)](https://github.com/Eduxrd-o/Flutter_proyects/releases/tag/crash-sos-v1.0.0) (`adb install -r app-release.apk`).
 
 4. **Verificar análisis estático y pruebas:**
 
