@@ -90,20 +90,27 @@ class _MonitorScreenState extends State<MonitorScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.health_and_safety,
-                        color: AppTheme.warningAmber,
+                      const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.health_and_safety,
+                            color: AppTheme.warningAmber,
+                          ),
+                          SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Impacto moderado detectado — ¿Estás bien?',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Impacto moderado detectado — ¿Estás bien?',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
                       SeverityBadge(
                         severity: monitor.pendingModerateWarning!.severity,
                         score: monitor.pendingModerateWarning!.severityScore,

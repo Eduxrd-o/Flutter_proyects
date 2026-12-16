@@ -195,15 +195,16 @@ class _IncidentCard extends StatelessWidget {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         SeverityBadge(
                           severity: record.severity,
                           score: record.severityScore,
                         ),
-                        if (record.isSimulated) ...[
-                          const SizedBox(width: 8),
+                        if (record.isSimulated)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -222,7 +223,6 @@ class _IncidentCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                        ],
                       ],
                     ),
                     Text(
@@ -288,24 +288,26 @@ class _IncidentCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
                       'Detalle del Incidente',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  SeverityBadge(
-                    severity: record.severity,
-                    score: record.severityScore,
-                  ),
-                ],
+                    SeverityBadge(
+                      severity: record.severity,
+                      score: record.severityScore,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               _DetailRow('Fecha y hora', formattedDate),

@@ -152,36 +152,47 @@ class SosCountdownScreen extends StatelessWidget {
                               backgroundColor: Colors.white12,
                             ),
                           ),
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                expired ? 'SOS' : '${monitor.remainingSeconds}s',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 42,
-                                  fontWeight: FontWeight.w900,
-                                ),
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    expired
+                                        ? 'SOS'
+                                        : '${monitor.remainingSeconds}s',
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 42,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  Text(
+                                    expired
+                                        ? (isSimulated
+                                            ? 'SIMULACRO SEGURO'
+                                            : monitor.hasDispatchError
+                                                ? 'REVISAR DESPACHO'
+                                                : dispatchMessage != null
+                                                    ? 'DESPACHO PROCESADO'
+                                                    : 'LISTO PARA ENVÍO')
+                                        : (isSimulated
+                                            ? 'SIMULACRO ACTIVO'
+                                            : 'ENVÍO AUTOMÁTICO'),
+                                    maxLines: 1,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Text(
-                                expired
-                                    ? (isSimulated
-                                        ? 'SIMULACRO SEGURO'
-                                        : monitor.hasDispatchError
-                                            ? 'REVISAR DESPACHO'
-                                            : dispatchMessage != null
-                                                ? 'DESPACHO PROCESADO'
-                                                : 'LISTO PARA ENVÍO')
-                                    : (isSimulated
-                                        ? 'SIMULACRO ACTIVO'
-                                        : 'ENVÍO AUTOMÁTICO'),
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ],
                       ),
