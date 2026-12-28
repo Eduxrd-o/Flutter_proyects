@@ -10,6 +10,7 @@ Cada carpeta corresponde a un proyecto independiente con su propio `README.md` d
 
 | #   | Proyecto                                         | Descripción                                                                          | Novedad                                                |
 | --- | ------------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| 7   | [`Taller 01: Android Nativo y ARCore`](./taller_01_android_arcore/) | App nativa en Kotlin + Jetpack Compose y experiencia ARCore Hello AR personalizada con HUD en español y tinte 3D. | Kotlin, Jetpack Compose, Navigation, ARCore, OpenGL ES |
 | 6   | [`Crash SOS`](./crash_sos/)                      | Aplicativo móvil multi-sensor de detección de impactos, cuenta regresiva SOS, ficha ICE y hospitales OSM. | sensors_plus, geolocator, MethodChannel, OSM, Keystore |
 | 5   | [`GraviPulse`](./gravipulse/)   | Videojuego móvil multi-sensor de física 2D con 6 etapas y modo Rotación Infinita.    | sensors_plus, CustomPainter, Física 2D, SharedPrefs    |
 | 4   | [`Namer App`](./namer_app/)                      | Generador de combinaciones de palabras en español con lista de favoritos adaptable.  | Provider, ChangeNotifier, NavigationRail               |
