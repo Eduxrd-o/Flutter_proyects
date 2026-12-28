@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Copyright 2021 Google LLC
+   Personalizado en español para Taller 01 (EPN — Eduardo Ganchala)
+-->
+<resources>
+  <string translatable="false" name="app_name">HelloAR — E. Ganchala</string>
+  <string translatable="false" name="settings_description">Ajustes de ARCore</string>
+  <string translatable="false" name="hud_title">Taller 01 ARCore — Eduardo Ganchala</string>
+  <string translatable="false" name="hud_counter_format">Objetos 3D anclados: %1$d / 20</string>
+  <string translatable="false" name="hud_color_format">Color 3D activo: %1$s</string>
+  <string translatable="false" name="btn_change_color">Cambiar color</string>
+  <string translatable="false" name="btn_clear_anchors">Limpiar</string>
+
+  <string translatable="false" name="depth_use_explanation">Cuando la profundidad (Depth) está activada en dispositivos compatibles, los objetos virtuales se ocultan detrás de objetos reales.</string>
+  <string translatable="false" name="button_text_enable_depth">Activar</string>
+  <string translatable="false" name="button_text_disable_depth">Desactivar</string>
+  <string translatable="false" name="options_title_with_depth">Tu dispositivo admite profundidad</string>
+  <string translatable="false" name="options_title_without_depth">Tu dispositivo no admite profundidad</string>
+  <string translatable="false" name="done">Listo</string>
+  <string-array translatable="false" name="depth_options_array">
+    <item>Activar oclusión por profundidad</item>
+    <item>Mostrar mapa de profundidad</item>
+  </string-array>
+  <string translatable="false" name="options_title_instant_placement">Opciones de ubicación instantánea</string>
+  <string-array translatable="false" name="instant_placement_options_array">
+    <item>Activar ubicación instantánea</item>
+  </string-array>
+
+  <string translatable="false" name="searching_planes">Buscando superficies... Mueve el teléfono lentamente.</string>
+  <string translatable="false" name="waiting_taps">Superficie detectada. Toca el plano para colocar un objeto 3D.</string>
+
+</resources>
