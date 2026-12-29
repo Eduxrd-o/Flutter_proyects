@@ -136,21 +136,30 @@ Basada en `samples/hello_ar_kotlin` del repositorio oficial [`google-ar/arcore-a
 - **Enlace al video:** `[PENDIENTE: pega aquí el enlace de YouTube / Drive / Loom del video de <= 2 min]`
 
 ### Capturas de pantalla
-Consulta [evidencias/README.md](./evidencias/README.md) para completar las capturas correspondientes:
+Consulta [evidencias/README.md](./evidencias/README.md) para el detalle de cada captura.
 
-- **Fase 1 (Entorno):** `evidencias/entorno/`
-  - `01_sdk_manager_platforms.png`
-  - `02_sdk_manager_tools.png`
-  - `03_project_structure_jdk_gradle.png`
-  - `04_adb_dispositivo_detectado.png`
-- **Fase 2 (App Nativa Compose):** `evidencias/app_nativa/`
-  - `01_pantalla_principal.png`
-  - `02_accion_visible.png`
-  - `03_segunda_pantalla_detalle.png`
-- **Fase 3 (ARCore Hello AR personalizado):** `evidencias/arcore/`
-  - `01_deteccion_planos.png`
-  - `02_objeto_3d_anclado.png`
-  - `03_personalizacion_color.png`
+#### Fase 1 — Configuración del entorno (`evidencias/entorno/`)
+
+- **SDK Platforms (`API 34–37.0`):**  
+  ![SDK Platforms](./evidencias/entorno/01_sdk_manager_platforms.png)
+- **SDK Tools (Build Tools, Platform Tools / ADB, Emulator):**  
+  ![SDK Tools](./evidencias/entorno/02_sdk_manager_tools.png)
+- **JDK, Gradle Wrapper y versiones del proyecto:**  
+  ![JDK y Gradle](./evidencias/entorno/03_project_structure_jdk_gradle.png)
+- **Dispositivo físico detectado por ADB y soporte ARCore:**  
+  ![Dispositivo ADB y ARCore](./evidencias/entorno/04_adb_dispositivo_detectado.png)
+
+#### Fase 2 — App Nativa Kotlin + Jetpack Compose (`evidencias/app_nativa/`)
+
+| Pantalla principal | Acción visible ejecutada | Segunda pantalla (Detalle) |
+| :---: | :---: | :---: |
+| ![Pantalla principal](./evidencias/app_nativa/01_pantalla_principal.png) | ![Acción visible](./evidencias/app_nativa/02_accion_visible.png) | ![Segunda pantalla](./evidencias/app_nativa/03_segunda_pantalla_detalle.png) |
+
+#### Fase 3 — ARCore Hello AR personalizado (`evidencias/arcore/`)
+
+| Detección de planos | Objeto 3D anclado + HUD | Personalización de color 3D |
+| :---: | :---: | :---: |
+| ![Detección de planos](./evidencias/arcore/01_deteccion_planos.png) | ![Objeto 3D anclado](./evidencias/arcore/02_objeto_3d_anclado.png) | ![Personalización de color](./evidencias/arcore/03_personalizacion_color.png) |
 
 ---
 
