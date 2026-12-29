@@ -133,7 +133,7 @@ Basada en `samples/hello_ar_kotlin` del repositorio oficial [`google-ar/arcore-a
 ## 6. Evidencias y Video Demostrativo
 
 ### Video demostrativo (máx. 2 minutos)
-- **Enlace al video:** `[PENDIENTE: pega aquí el enlace de YouTube / Drive / Loom del video de <= 2 min]`
+- **Enlace al video:** `https://drive.google.com/drive/folders/1DFwxCGxjhRPuaJpc-WthThjD6Jy_OB_1?usp=sharing`
 
 ### Capturas de pantalla
 Consulta [evidencias/README.md](./evidencias/README.md) para el detalle de cada captura.
@@ -179,15 +179,3 @@ Consulta [evidencias/README.md](./evidencias/README.md) para el detalle de cada 
 
 5. **¿Qué aplicación empresarial podría desarrollar utilizando realidad aumentada?**  
    Un **asistente AR de mantenimiento e inspección industrial en campo**: al apuntar el teléfono hacia un tablero eléctrico, bomba o maquinaria, la aplicación detecta las superficies y ancla sobre el equipo instrucciones paso a paso, indicadores visuales de válvulas o componentes críticos, checklists interactivos y alertas de seguridad en tiempo real, reduciendo errores operativos y tiempos de capacitación del personal técnico.
-
----
-
-## 8. Publicación en GitHub
-
-```powershell
-cd C:\Users\VICTUS\Desktop\Flutter\taller_01_android_arcore
-git add .
-git commit -m "Taller 01: App nativa Kotlin/Compose + ARCore Hello AR personalizado"
-git remote add origin https://github.com/Eduxrd-o/taller-01-android-arcore.git
-git push -u origin main
-```
