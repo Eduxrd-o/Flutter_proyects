@@ -133,8 +133,8 @@ Basada en `samples/hello_ar_kotlin` del repositorio oficial [`google-ar/arcore-a
 ## 6. Evidencias y Video Demostrativo
 
 ### Video demostrativo (máx. 2 minutos)
-- **Enlace al video:** `https://drive.google.com/drive/folders/1DFwxCGxjhRPuaJpc-WthThjD6Jy_OB_1?usp=sharing`
-
+- **Enlace al video:** [Ver Video Demostrativo AR en Google Drive](https://drive.google.com/drive/folders/1DFwxCGxjhRPuaJpc-WthThjD6Jy_OB_1?usp=sharing)
+  
 ### Capturas de pantalla
 Consulta [evidencias/README.md](./evidencias/README.md) para el detalle de cada captura.
 
